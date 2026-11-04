@@ -1,0 +1,59 @@
+{
+  "name": "@inteyvat-wiki/wiki-contracts",
+  "version": "0.1.0",
+  "description": "Browser-safe Wiki export and page response contracts",
+  "type": "commonjs",
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "sideEffects": false,
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "author": "Inteyvat-Wiki",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Inteyvat-Wiki/wiki-contracts.git"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "NOTICES.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "test:types": "tsc -p tests/types/tsconfig.json && tsc -p tests/types/tsconfig.bundler.json",
+    "test:pack": "npm pack --dry-run --json"
+  },
+  "exports": {
+    "./outfit": {"import":{"types":"./dist/esm/outfit.d.ts","default":"./dist/esm/outfit.js"},"require":{"types":"./dist/cjs/outfit.d.ts","default":"./dist/cjs/outfit.js"}},
+    "./registry": {"import":{"types":"./dist/esm/registry.d.ts","default":"./dist/esm/registry.js"},"require":{"types":"./dist/cjs/registry.d.ts","default":"./dist/cjs/registry.js"}},
+    ".": {"import":{"types":"./dist/esm/index.d.ts","default":"./dist/esm/index.js"},"require":{"types":"./dist/cjs/index.d.ts","default":"./dist/cjs/index.js"}},
+    "./common": {"import":{"types":"./dist/esm/common.d.ts","default":"./dist/esm/common.js"},"require":{"types":"./dist/cjs/common.d.ts","default":"./dist/cjs/common.js"}},
+    "./task": {"import":{"types":"./dist/esm/task.d.ts","default":"./dist/esm/task.js"},"require":{"types":"./dist/cjs/task.d.ts","default":"./dist/cjs/task.js"}},
+    "./chapter_group": {"import":{"types":"./dist/esm/chapter_group.d.ts","default":"./dist/esm/chapter_group.js"},"require":{"types":"./dist/cjs/chapter_group.d.ts","default":"./dist/cjs/chapter_group.js"}},
+    "./archive": {"import":{"types":"./dist/esm/archive.d.ts","default":"./dist/esm/archive.js"},"require":{"types":"./dist/cjs/archive.d.ts","default":"./dist/cjs/archive.js"}},
+    "./misc": {"import":{"types":"./dist/esm/misc.d.ts","default":"./dist/esm/misc.js"},"require":{"types":"./dist/cjs/misc.d.ts","default":"./dist/cjs/misc.js"}},
+    "./character": {"import":{"types":"./dist/esm/character.d.ts","default":"./dist/esm/character.js"},"require":{"types":"./dist/cjs/character.d.ts","default":"./dist/cjs/character.js"}},
+    "./weapon": {"import":{"types":"./dist/esm/weapon.d.ts","default":"./dist/esm/weapon.js"},"require":{"types":"./dist/cjs/weapon.d.ts","default":"./dist/cjs/weapon.js"}},
+    "./artifact": {"import":{"types":"./dist/esm/artifact.d.ts","default":"./dist/esm/artifact.js"},"require":{"types":"./dist/cjs/artifact.d.ts","default":"./dist/cjs/artifact.js"}},
+    "./book": {"import":{"types":"./dist/esm/book.d.ts","default":"./dist/esm/book.js"},"require":{"types":"./dist/cjs/book.d.ts","default":"./dist/cjs/book.js"}},
+    "./geography": {"import":{"types":"./dist/esm/geography.d.ts","default":"./dist/esm/geography.js"},"require":{"types":"./dist/cjs/geography.d.ts","default":"./dist/cjs/geography.js"}},
+    "./living_being": {"import":{"types":"./dist/esm/living_being.d.ts","default":"./dist/esm/living_being.js"},"require":{"types":"./dist/cjs/living_being.d.ts","default":"./dist/cjs/living_being.js"}},
+    "./map": {"import":{"types":"./dist/esm/map.d.ts","default":"./dist/esm/map.js"},"require":{"types":"./dist/cjs/map.d.ts","default":"./dist/cjs/map.js"}},
+    "./material": {"import":{"types":"./dist/esm/material.d.ts","default":"./dist/esm/material.js"},"require":{"types":"./dist/cjs/material.d.ts","default":"./dist/cjs/material.js"}},
+    "./menu": {"import":{"types":"./dist/esm/menu.d.ts","default":"./dist/esm/menu.js"},"require":{"types":"./dist/cjs/menu.d.ts","default":"./dist/cjs/menu.js"}},
+    "./npc": {"import":{"types":"./dist/esm/npc.d.ts","default":"./dist/esm/npc.js"},"require":{"types":"./dist/cjs/npc.d.ts","default":"./dist/cjs/npc.js"}},
+    "./quest_item": {"import":{"types":"./dist/esm/quest_item.d.ts","default":"./dist/esm/quest_item.js"},"require":{"types":"./dist/cjs/quest_item.d.ts","default":"./dist/cjs/quest_item.js"}},
+    "./readable": {"import":{"types":"./dist/esm/readable.d.ts","default":"./dist/esm/readable.js"},"require":{"types":"./dist/cjs/readable.d.ts","default":"./dist/cjs/readable.js"}},
+    "./language": {"import":{"types":"./dist/esm/language.d.ts","default":"./dist/esm/language.js"},"require":{"types":"./dist/cjs/language.d.ts","default":"./dist/cjs/language.js"}},
+    "./category": {"import":{"types":"./dist/esm/category.d.ts","default":"./dist/esm/category.js"},"require":{"types":"./dist/cjs/category.d.ts","default":"./dist/cjs/category.js"}},
+    "./ids": {"import":{"types":"./dist/esm/ids.d.ts","default":"./dist/esm/ids.js"},"require":{"types":"./dist/cjs/ids.d.ts","default":"./dist/cjs/ids.js"}},
+    "./inline_link": {"import":{"types":"./dist/esm/inline_link.d.ts","default":"./dist/esm/inline_link.js"},"require":{"types":"./dist/cjs/inline_link.d.ts","default":"./dist/cjs/inline_link.js"}},
+    "./package.json": "./package.json"
+  }
+}

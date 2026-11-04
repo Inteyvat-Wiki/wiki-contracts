@@ -1,0 +1,93 @@
+# @inteyvat-wiki/wiki-contracts
+
+Wiki 文档、页面列表、语义化对话/条件及轻量校验的共享契约，版本 0.1.0。由 Inteyvat-Wiki 维护，项目代码采用 MIT；迁移来源和原署名见 [NOTICES.md](NOTICES.md)。不包含游戏文本、图片、音频、生成数据或 genshin-db 原始记录。
+
+## 消费方式
+
+显式导出根入口和子路径；无运行时依赖、无安装脚本，发布包不要求安装时编译。普通 JavaScript 与 TypeScript 均可使用。本地源码仓库首次使用前执行 `npm install`、`npm run build`；修改源码后重新构建。
+
+```js
+// 原生 ESM（浏览器打包器 / Node）；与 CommonJS 均由同一份 TypeScript 编译。
+import { isWikiId } from '@inteyvat-wiki/wiki-contracts/ids';
+// CommonJS
+const { isLocaleCode } = require('@inteyvat-wiki/wiki-contracts/language');
+```
+
+```ts
+import type { Task, TaskCondition } from '@inteyvat-wiki/wiki-contracts/task';
+import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyvat-wiki/wiki-contracts/character';
+```
+
+支持 TS5.9 和 TS6 的 Node16 与 Bundler 解析；声明不依赖 Node 类型。运行时无 fs、process、网络、DOM 或框架依赖。使用显式命名导入，勿依赖默认导出或未公开文件路径。
+
+## 公共子路径
+
+| 子路径 | 范围 |
+| --- | --- |
+| common | PageDataTrait、ItemCommon、语义枚举、WikiImage、DocumentSource/Section/Relation |
+| task | Task、TaskTalk、TaskDialog、操作、条件、旁白、气泡生命周期和 TaskExport |
+| chapter_group | 章节组文档、页面和章节类型 |
+| character / weapon | 独立命名的 ExportDocument 与 DisplayResponse，以及共享 Page/Pages |
+| artifact / book / geography / living_being / material / quest_item / readable | 原有 Wiki 文档与页面类型 |
+| archive / misc | 已转换、可发布的档案/杂项文档、列表、图片、关系、来源及导出结果 |
+| outfit | 独立装扮栏目：角色衣装、武器幻化、风之翼的 Item/Page、闭合类型及完整结构 guards |
+| npc | NPC 文档、出生点、对话和列表 |
+| map / menu | 现有地图栏目文档和菜单；不删除地图资料或路由 |
+| ids | WikiId、DirectoryId、isWikiId、isDirectoryId、is_inline_link_id、is_misc_id |
+| language | LanguageCode、LANGUAGE_CODES、isLanguageCode，以及已启用 UI 的 LocaleCode/LOCALES/DEFAULT_LOCALE/isLocaleCode |
+| category | WikiCategory、DirectoryCategory、档案/杂项/教程常量、类别 guards、内联链接类别与固定路径表 |
+| registry | 普通内容栏目与导出文档、页面列表、展示响应的一一对应关系 |
+| inline_link | 既有内联链接 token 协议、解析/编码、别名和 guards |
+
+根入口汇总这些导出，另显式开放 package.json。WIKI_CATEGORIES 使用导出文件夹名（如 living_being），包含 map；INLINE_LINK_CATEGORIES 使用链接 token 名（如 living-being），保持现有路由，不新增地图内联链接。
+
+## 层次与兼容边界
+
+- data 的 Character/Weapon 旧别名指向 CharacterExportDocument/WeaponExportDocument；Wiki app 的同名旧别名指向 CharacterDisplayResponse/WeaponDisplayResponse。技能参数、展示副标题及精炼插值保持各自语义，不强行统一。
+- 使用方直接引用包的公共子路径；已移除两端 25 个仅转发的文件。有本地扩展或语义别名的文件继续保留。data 的 SourceTaskCondition(s)、TaskStepReference、ChapterGroupIndex 属于生成器中间层，仍留在 data，不进入此包。
+- Wiki 的 Settings、TalkDisplayMode、TaskBubbleSubtitle 仍属本层。通用目录展示使用 `ContentPage<DirectoryCategory>`，不再把杂项伪装成 ArchivePage。shared/misc 的 MiscRecord 仅为旧工具保留本层显式适配，不作为包的文档协议，也不再用于定义前端 MiscItem。
+- MiscItem 不含上游 id/order/show/version/layout，也不含关系的 source_id。语言枚举为 Wiki 语言码，而非 genshin-db.Language。ConvertRaw、原始枚举映射与未处理上游键不迁入包。
+- 已发布来源/诊断字段保持兼容；例如 NPC 的 raw_conditions 是既有不透明证据字段，不导入上游枚举、增加透传机制或解释未知字段。游戏数据本身不打包。
+- LanguageCode 为现有 15 种数据语言；LocaleCode 仅为当前启用的 zh_hans/en。新增语言或类别需要显式修改，不由上游对象键动态派生。
+
+## 类型边界
+
+普通 `items/:id` / `pages` 栏目以 `registry` 为唯一类型对应表：`ExportDocument<C>` 是落盘文档，`ContentPage<C>` 是列表项，`DisplayResponse<C>` 是展示接口结果。调用方选择栏目，而不是自行指定任意返回类型。例如角色导出文档不能直接当作经过服务端处理的角色响应；地图、地图目录和菜单仍使用自己的协议，不强行并入普通内容栏目。
+
+```ts
+import type { ExportDocument, DisplayResponse } from '@inteyvat-wiki/wiki-contracts/registry';
+type CardDocument = ExportDocument<'tcg'>;
+type CharacterResponse = DisplayResponse<'character'>;
+```
+
+`ArchiveItem<C>` / `ArchivePage<C>` 将尘歌壶、七圣召唤、千星奇域的子类型绑定到所属栏目。卡牌类型、教程分类、消息节点类型及加载行为使用封闭的 Wiki 枚举；`LoadingSituation` 按行为区分可携带的地区/地形、秘境或场景字段。上游新增键仍必须在 wiki-data 的显式映射中处理，不能通过字符串断言自动成为公共键。
+
+这个包描述 Wiki 的发布协议，不包含原始游戏记录或生成器临时类型。静态类型不等于运行时验证：`JSON.parse` 应先视为 `unknown`；读取自己生成的数据可以设置明确的可信导出边界，但不能把类型断言称为整篇文档校验。公共包严格编译且包含反例测试；这并不代表所有历史消费方文件已经移除 `any` 或启用严格模式。
+
+## 校验范围
+
+`isOutfitItem` / `isOutfitPage` 检查装扮发布字段、角色引用、图片种类与页面元数据，并拒绝额外字段（含嵌套字段）。缺图使用 `icon: null` / 空图片数组；数组中的 URL 必须为非空字符串。它们不检查文件存在性或角色是否已发布，这些由 wiki-data 负责；服务端再统一处理原文占位符和标记。
+
+地图场景的可选 `maskConditions` 使用已转换的 `TaskConditionToken` 展示原生图像组选择、配置状态和任务状态修改记录，与图像预览选择分别保存。`isMapScene` 检查表达式栈、额外字段、重复身份、图像及预览选项引用；源条件未闭合时不提供猜测的显隐谓词。地图条件规则的资料链接是否存在、任务页面及步骤是否存在，由 wiki-data 完整导出检查验证。
+
+isWikiId 允许现有版本 ID（如 quest-v1.x）；isDirectoryId 是目录 ID 语法；is_misc_id 额外要求小写字母且拒绝 mail_template- 前缀。它们验证格式，不证明 ID/类别归属存在。消费方必须继续查生成索引；服务端保留原 source_ids/id_aliases 适配。
+
+isPageDataTrait、isWikiImage、isTaskCondition、isTaskConditionToken 是小型结构 guards；isLoadingSituation 检查加载情境及其行为专属字段。它们不验证 URL 安全性、不读取文件、不做整篇文档/条件表达式语法验证，也不验证关联项存在性。返回值为 boolean，不复制或转换输入，不动态透传任何上游字段。
+
+## 验证与维护
+
+源码统一放在 `src/`：每个模块只有一份 `.ts`，同时维护类型与相应运行时函数。常量派生的联合类型直接从常量推导，不重复抄写。`src/index.ts` 汇总公共导出；内部 `guards.ts` 不开放包子路径。
+
+`npm run build` 使用 TypeScript 生成 `dist/esm` 和 `dist/cjs`，各自包含 JavaScript 与类型声明，并通过目录内的 package.json 指明模块格式。两轮编译通过后才替换旧 dist，避免残留过期产物。无需手写 `.js`、`.mjs`、`.d.ts` 或 ESM 转换脚本。
+
+package.json 的显式 exports 仍保留：它是稳定公共接口的白名单，而非源文件列表。不要用 `./*` 暴露内部工具。两种模块格式使用各自的类型声明，兼容原生 ESM 和 CommonJS 使用方。
+
+- npm test：先构建，再验证运行时正反例、全部 exports 的 CJS/ESM 加载、行为一致性、隔离环境无 Node 全局依赖。
+- npm run test:types：使用本仓库开发依赖的 TypeScript 5.9；tests/types 包含 .ts/.cts/.mts 正反例，strict、skipLibCheck=false，types=[]。也可直接以消费方 TS6 的 tsc 路径运行同一 tsconfig。编译器不随 npm 包分发。
+- npm run test:pack：构建并检查 npm pack 清单，不安装、不生成游戏数据。`npm pack` 的 prepack 会自动构建；发布包安装时不编译，也不需要 TypeScript。独立安装 tarball、全部子路径双入口和声明的集成烟测由消费方工作区维护。
+
+发布白名单仅包括 dist、package.json、README、LICENSE、NOTICES；源码留在仓库，dist 不提交。测试、开发工具、游戏内容与消费方代码不打包。
+
+## Map location inline links
+
+`inline_map_link_text(scene, x, z)` creates `[[iw:map/teyvat?x=123&z=-456]]`. The scene is an exported Wiki scene key; `x` and `z` are horizontal game coordinates. `parse_inline_links` returns an `InlineMapLinkToken`, distinct from content entry links. `map_location_path` constructs `/map?scene=teyvat&x=123&z=-456`; `parse_map_location` validates single decimal query values. Height and automatic floor selection are not part of this format. Map links do not use the entry metadata lookup API.

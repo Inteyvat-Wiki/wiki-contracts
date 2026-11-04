@@ -1,0 +1,25 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { inline_map_link_text, parse_inline_links, parse_map_location, map_location_path } = require('@inteyvat-wiki/wiki-contracts/inline_link');
+
+test('map links use scene keys and horizontal game coordinates without a page lookup', () => {
+    const text = inline_map_link_text('teyvat', 0, -456.25);
+    assert.equal(text, '[[iw:map/teyvat?x=0&z=-456.25]]');
+    const token = { category: 'map', scene: 'teyvat', x: 0, z: -456.25 };
+    assert.deepEqual(parse_inline_links(`before ${text} after`), ['before ', token, ' after']);
+    assert.equal(map_location_path(token), '/map?scene=teyvat&x=0&z=-456.25');
+    assert.deepEqual(parse_inline_links('[[iw:map/scene-102?z=-.5&x=1e2]]'), [{ category:'map', scene:'scene-102', x:100, z:-0.5 }]);
+    assert.deepEqual(parse_inline_links('\\'+text), [text]);
+});
+
+test('invalid or ambiguous map locations remain literal and never default to zero', () => {
+    for(const query of [ {}, {scene:'teyvat',x:'',z:'1'}, {scene:'teyvat',x:['1','2'],z:'1'},
+        {scene:'../escape',x:'1',z:'2'}, {scene:['teyvat'],x:'1',z:'2'}, {scene:'teyvat',x:'NaN',z:'2'},
+        {scene:'teyvat',x:'0x10',z:'2'}, {scene:'teyvat',x:'1e999',z:'2'}, {scene:'teyvat',x:null,z:'2'},
+        {scene:'teyvat',x:' 1',z:'2'}, {scene:'teyvat',x:'1',z:undefined}]) assert.equal(parse_map_location(query), null);
+    for(const text of ['[[iw:map/teyvat]]','[[iw:map/teyvat?x=1]]','[[iw:map/teyvat?x=1&z=2&x=3]]',
+        '[[iw:map/teyvat?x=1&z=2&style=icon]]','[[iw:map/teyvat?x=1&z=2&url=https://evil.example]]',
+        '[[iw:map/teyvat?x=Infinity&z=2]]','[[iw:map/../escape?x=1&z=2]]']) assert.deepEqual(parse_inline_links(text), [text]);
+    assert.equal(inline_map_link_text('teyvat', Infinity, 1),null);
+    assert.equal(map_location_path({scene:'../escape',x:1,z:2}),null);
+});
