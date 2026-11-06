@@ -38,6 +38,7 @@ import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyva
 | category | WikiCategory、DirectoryCategory、档案/杂项/教程常量、类别 guards、内联链接类别与固定路径表 |
 | registry | 普通内容栏目与导出文档、页面列表、展示响应的一一对应关系 |
 | inline_link | 既有内联链接 token 协议、解析/编码、别名和 guards |
+| upload | 完整上传快照的文件清单、大小限制、状态/结果、路径及闭合结构校验；不含凭据或 I/O |
 
 根入口汇总这些导出，另显式开放 package.json。WIKI_CATEGORIES 使用导出文件夹名（如 living_being），包含 map；INLINE_LINK_CATEGORIES 使用链接 token 名（如 living-being），保持现有路由，不新增地图内联链接。
 
@@ -73,6 +74,18 @@ type CharacterResponse = DisplayResponse<'character'>;
 isWikiId 允许现有版本 ID（如 quest-v1.x）；isDirectoryId 是目录 ID 语法；is_misc_id 额外要求小写字母且拒绝 mail_template- 前缀。它们验证格式，不证明 ID/类别归属存在。消费方必须继续查生成索引；服务端保留原 source_ids/id_aliases 适配。
 
 isPageDataTrait、isWikiImage、isTaskCondition、isTaskConditionToken 是小型结构 guards；isLoadingSituation 检查加载情境及其行为专属字段。它们不验证 URL 安全性、不读取文件、不做整篇文档/条件表达式语法验证，也不验证关联项存在性。返回值为 boolean，不复制或转换输入，不动态透传任何上游字段。
+
+## 完整数据上传协议
+
+`@inteyvat-wiki/wiki-contracts/upload` 和根入口导出 `UploadFile`、`UploadManifest`、`UploadLimits`、`UploadStatus`、`UploadResult`，以及 `getUploadManifestError`、`isUploadManifest`、`isUploadPath`、`isUploadStatus`、`isUploadResult`。对象字段为闭合协议，额外字段、未知 schema、非安全整数和非小写 64 位 SHA-256 均被拒绝；releaseId 是清单原始 UTF-8 字节的 SHA-256，只有状态允许 null。状态/结果 guards 检查结构及安全整数边界；请求清单另外应用具体大小限制，不读取文件、不校验实际内容或执行鉴权。
+
+`DATA_UPLOAD_MAGIC` 为 `INTEYVAT-WIKI-DATA/1\n`，`DATA_UPLOAD_CONTENT_TYPE` 为 `application/vnd.inteyvat-wiki.data-bundle`。流最后附加 `DATA_UPLOAD_TRAILER_BYTES = 32` 字节的原始 SHA-256（对同一份清单字节计算），位于所有文件内容之后、EOF 之前。发送方仅在再次确认来源文件清单未变化后发送尾部；Content-Length 包含这 32 字节。该摘要不是认证令牌；身份验证和环境变量属于客户端/服务端，不能放进共享契约。
+
+`DEFAULT_UPLOAD_LIMITS` 冻结为 250000 个文件、单文件 256 MiB、总文件内容 20 GiB、清单 64 MiB。可显式传入四个正安全整数作为限制；`getUploadManifestError(value, limits?)` 返回诊断字符串或 undefined，`isUploadManifest` 使用同一完整校验，没有不完整快照模式。文件大小至少 1 字节，总大小必须与逐项安全求和一致。清单按路径的 JavaScript 码元升序排列，禁止精确/大小写折叠重复和文件/目录前缀冲突。错误文本仅供诊断，不承诺稳定错误码。
+
+路径最长 512 字符，字符集为 ASCII 字母、数字、`_`、`-`、`.` 和分隔符 `/`；只接受 `common/**.json`、`en/**.json`、`zh_hans/**.json`、`images/**.png`。拒绝绝对路径、空路径段、`.`/`..` 路径段、反斜杠、冒号、百分号、控制字符、尾点/空格及 Windows 设备名称。完整快照必须包含 `common/menu.json`、`common/maps.json`、地图接口所需的 `common/map/task_dependencies.json`、每个 `CONTENT_CATEGORIES` 的 `common/<category>/ids.json`、两个启用语言的 `<locale>/<category>/pages.json` 和 `<locale>/map/{catalogue,scenes}.json`，当前合计 58 个必需文件。空栏目仍需文件，其内容可以为 `[]`；图片和条目文件可以为空集合。
+
+对象校验计算紧凑 JSON 的清单字节数；接收方仍须在解析之前限制实际 UTF-8 字节数（包括空白），核验文件内容/哈希、尾部及 EOF，并验证真实路径、符号链接和文档引用。此模块不验证 JSON/PNG 文件内容，也不包含游戏数值、文件系统代码、Node 全局变量或运行时依赖。构建自动生成 upload 的 CJS/ESM 与两套声明，显式 exports 不开放其他内部路径。
 
 ## 验证与维护
 

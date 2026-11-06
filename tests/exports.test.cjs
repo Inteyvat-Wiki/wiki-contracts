@@ -53,6 +53,9 @@ test('all runtime subpaths execute without Node, fs, process or browser globals'
     assert(browser.isWikiId('quest-v1.x'));
     assert(browser.isLocaleCode('en'));
     assert(browser.is_archive_category('tcg'));
+    assert(browser.isUploadPath('images/synthetic.png'));
+    assert(browser.isUploadStatus({ schema: 1, releaseId: null, limits: browser.DEFAULT_UPLOAD_LIMITS }));
+    assert.equal(typeof browser.getUploadManifestError({ schema: 1, files: [], totalBytes: 0 }), 'string');
     assert.equal(browser.inline_link_text('task', 'a'), '[[iw:task/a?style=text]]');
 });
 

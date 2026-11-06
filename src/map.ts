@@ -196,6 +196,8 @@ export interface MapMarker { id: string; label: string; description: string; pos
     icon?: string;
     /** Show text from this zoom onward; label markers render text only, other kinds retain their icon. */
     labelMinZoom?: number;
+    /** Minimum Wiki map zoom at which the entire marker is visible. */
+    minZoom?: number;
     kind: 'point' | 'teleport' | 'statue' | 'viewpoint' | 'domain' | 'place' | 'npc' | 'label'; layerId?: string; condition?: MapPredicate; recordId?: string; labelVariants?: Array<{ label: string; condition: MapPredicate }> }
 export interface MapMesh { vertices: MapCoordinate[]; triangles: Array<[number,number,number]>; /** Image coordinates with the PNG's top row at v=0. */ uv: Array<[number,number]>; texture: string; color: [number,number,number]; opacity: number; blend: 'normal' | 'additive'; zIndex: number }
 export interface MapRegion { id: string; label: string; rings: MapCoordinate[][]; kind: 'region' | 'playable-boundary' | 'layer-extent'; condition?: MapPredicate; evidence: 'native' | 'manual-reference'; extent?: 'inside' | 'outside'; layerId?: string; description?: string; circles?: Array<{ center: MapCoordinate; radius: number }>; mesh?: MapMesh }
@@ -244,9 +246,10 @@ function overlay(value: unknown): boolean {
     return true;
 }
 function marker(value: unknown): boolean {
-    return object(value) && keys(value, ['id','label','description','position','kind'], ['layerId','condition','recordId','labelVariants','labelMinZoom','icon']) && identifier(value.id)
+    return object(value) && keys(value, ['id','label','description','position','kind'], ['layerId','condition','recordId','labelVariants','labelMinZoom','minZoom','icon']) && identifier(value.id)
         && typeof value.label === 'string' && typeof value.description === 'string' && coordinate(value.position)
         && (value.icon === undefined || mapIcon(value.icon))
+        && (value.minZoom === undefined || typeof value.minZoom === 'number' && Number.isFinite(value.minZoom))
         && (value.labelMinZoom === undefined || typeof value.labelMinZoom === 'number' && Number.isFinite(value.labelMinZoom))
         && ['point','teleport','statue','viewpoint','domain','place','npc','label'].includes(String(value.kind)) && condition(value)
         && (value.layerId === undefined || identifier(value.layerId)) && (value.recordId === undefined || identifier(value.recordId))

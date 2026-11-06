@@ -7,9 +7,31 @@ import {
     type ArchiveItem, type MapList, type Mapback, type Maps,
     type CharacterExportDocument, type CharacterDisplayResponse,
     type WeaponExportDocument, type WeaponDisplayResponse,
+    isUploadPath, isUploadManifest, isUploadStatus, isUploadResult, getUploadManifestError,
+    DATA_UPLOAD_MAGIC, DATA_UPLOAD_CONTENT_TYPE, DATA_UPLOAD_TRAILER_BYTES, DEFAULT_UPLOAD_LIMITS,
+    type UploadFile, type UploadManifest, type UploadLimits, type UploadStatus, type UploadResult,
 } from '@inteyvat-wiki/wiki-contracts';
 
 declare const unknown: unknown;
+if (isUploadPath(unknown)) { const value: string = unknown; void value; }
+if (isUploadManifest(unknown)) { const value: UploadManifest = unknown; void value; }
+if (isUploadStatus(unknown)) { const value: UploadStatus = unknown; void value; }
+if (isUploadResult(unknown)) { const value: UploadResult = unknown; void value; }
+const uploadFile: UploadFile = { path: 'images/synthetic.png', size: 1, sha256: 'a'.repeat(64) };
+const uploadLimits: UploadLimits = DEFAULT_UPLOAD_LIMITS;
+const uploadError: string | undefined = getUploadManifestError(unknown, uploadLimits);
+const uploadMagic: 'INTEYVAT-WIKI-DATA/1\n' = DATA_UPLOAD_MAGIC;
+const uploadContentType: 'application/vnd.inteyvat-wiki.data-bundle' = DATA_UPLOAD_CONTENT_TYPE;
+const uploadTrailerBytes: 32 = DATA_UPLOAD_TRAILER_BYTES;
+// @ts-expect-error No partial/incomplete manifest mode in the public protocol.
+getUploadManifestError(unknown, uploadLimits, { requireComplete: false });
+// @ts-expect-error Protocol schemas are literal version 1.
+const uploadV2: UploadManifest = { schema: 2, files: [], totalBytes: 0 };
+// @ts-expect-error A successful upload always has a concrete release hash.
+const noRelease: UploadResult = { schema: 1, releaseId: null, fileCount: 1, totalBytes: 1 };
+// @ts-expect-error Defaults are immutable.
+DEFAULT_UPLOAD_LIMITS.maxFiles = 1;
+void [uploadFile, uploadError, uploadMagic, uploadContentType, uploadTrailerBytes];
 if (isWikiId(unknown)) { const value: WikiId = unknown; void value; }
 if (isDirectoryId(unknown)) { const value: DirectoryId = unknown; void value; }
 if (isLanguageCode(unknown)) { const value: LanguageCode = unknown; void value; }

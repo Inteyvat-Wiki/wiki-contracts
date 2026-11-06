@@ -42,3 +42,5 @@ export * from './misc.js';
 export * from './outfit.js';
 
 export * from './inline_link.js';
+
+export * from './upload.js';
