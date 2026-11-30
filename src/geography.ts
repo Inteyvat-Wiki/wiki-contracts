@@ -6,6 +6,8 @@ export type Geography = {
     image: string,
     type: GeographyType,
     area: GeographyArea,
+    /** A published map place, or an exact coordinate in an exported scene. */
+    map_link?: string,
     tabs: {
         name: string,
         description: string,

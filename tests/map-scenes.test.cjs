@@ -23,12 +23,20 @@ test('map conditions preserve unknown values with three-valued conjunction and d
     assert.equal(evaluateMapPredicate({op:'any',args:[missing,{op:'constant',value:true}]},{}),true);
     assert.equal(isMapPredicate({op:'regex',expression:'.*'}),false);
     assert.equal(isMapPredicate({op:'all',args:[]}),false);
+    for (const op of ['all', 'any']) {
+        assert(isMapPredicate({op, args:[missing]}));
+        assert(!isMapPredicate({op:[op], args:[missing]}));
+    }
 });
 test('map scene contract rejects unknown keys, invalid coordinates and dangling state options',()=>{
     assert(isMapScene(scene()));
     assert(!isMapScene({...scene(),source:{}}));
     assert(!isMapScene({...scene(),bounds:[{x:NaN,y:1},{x:1,y:1}]}));
     const overlay={id:'a',image:'/images/a.png',label:'',bounds:[{x:0,y:0},{x:1,y:1}],kind:'cover',zIndex:1,evidence:'native'};
+    for (const [field, value] of [['kind','cover'], ['conditionEvidence','source'], ['blend','additive']]) {
+        assert(isMapScene({...scene(),overlays:[{...overlay,[field]:value}]}));
+        assert(!isMapScene({...scene(),overlays:[{...overlay,[field]:[value]}]}), field);
+    }
     assert(!isMapScene({...scene(),overlays:[{...overlay,opacity:NaN}]}));
     assert(!isMapScene({...scene(),overlays:[{...overlay,layerId:'missing-floor'}]}));
     assert(!isMapScene({...scene(),overlays:[{...overlay,condition:{op:'selected',key:'missing',values:['yes']}}]}));
@@ -40,6 +48,8 @@ test('textured boundary meshes reject invalid indices and incomplete texture coo
     const mesh={vertices:[{x:0,y:0},{x:1,y:0},{x:0,y:1}],triangles:[[0,1,2]],uv:[[0,0],[1,0],[0,1]],texture:'/images/rim.png',color:[1,.5,.5],opacity:.28,blend:'additive',zIndex:100001};
     const region={id:'rim',label:'Boundary',rings:[],kind:'playable-boundary',evidence:'native',mesh};
     assert(isMapScene({...scene(),regions:[region]}));
+    assert(!isMapScene({...scene(),regions:[{...region,kind:[region.kind]}]}));
+    assert(!isMapScene({...scene(),regions:[{...region,mesh:{...mesh,blend:[mesh.blend]}}]}));
     assert(!isMapScene({...scene(),regions:[{...region,mesh:{...mesh,triangles:[[0,1,3]]}}]}));
     assert(!isMapScene({...scene(),regions:[{...region,mesh:{...mesh,uv:[[0,0]]}}]}));
     assert(!isMapScene({...scene(),regions:[{...region,mesh:{...mesh,texture:'D:/source.png'}}]}));
@@ -48,6 +58,7 @@ test('textured boundary meshes reject invalid indices and incomplete texture coo
 test('marker icons accept only converted local PNG paths',()=>{
     const marker={id:'place',label:'Place',description:'',position:{x:0,y:0},kind:'place'};
     assert(isMapScene({...scene(),markers:[marker]}));
+    assert(!isMapScene({...scene(),markers:[{...marker,kind:[marker.kind]}]}));
     assert(isMapScene({...scene(),markers:[{...marker,icon:'/images/map/icons/example.png'}]}));
     for (const icon of ['UI_Alchemy','D:/source.png','https://example.com/a.png','/images/../escape.png','/images/a.svg',null])
         assert(!isMapScene({...scene(),markers:[{...marker,icon}]}));
@@ -84,6 +95,7 @@ test('mask evidence validates converted task expressions and exact image/preview
     const group={id:'group',label:'Mask',overlayIds:['mask'],previewKey:'preview',issues:[],rules:[{id:'change',kind:'event',label:'On completion',when:[token],effect:'Set state value 1'}]};
     const valid=value=>isMapScene({...scene(),overlays:[overlay],states:[state],maskConditions:value});
     assert(valid([group]));
+    assert(!valid([{...group,rules:[{...group.rules[0],kind:['event']}]}]));
     const selector={...group.rules[0],kind:'selector',previewOption:'hidden'};
     assert(valid([{...group,rules:[selector]}]));
     assert(!valid([{...group,rules:[{...selector,previewOption:'missing'}]}]));
@@ -92,7 +104,7 @@ test('mask evidence validates converted task expressions and exact image/preview
     assert(!valid([{...group,previewKey:'missing'}]));
     assert(!valid([{...group,overlayIds:['missing']}])) ;
     assert(!valid([group,{...group,id:'duplicate-image'}]));
-    for(const when of [[token,'and'],[token,token],[{...token,source_field:'raw'}],[{...token,state:'QUEST_STATE_FINISHED'}],['not']])
+    for(const when of [[token,'and'],[token,token],[{...token,source_field:'raw'}],[{...token,state:'QUEST_STATE_FINISHED'}],[{...token,state:['finished']}],['not']])
         assert(!valid([{...group,rules:[{...group.rules[0],when}]}]));
     assert(valid([{...group,rules:[{...group.rules[0],when:[token,token,'and',token,'or','not']}]}]));
 });

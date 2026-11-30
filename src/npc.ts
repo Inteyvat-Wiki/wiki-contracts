@@ -18,6 +18,8 @@ export type NpcTalk = TaskTalk & {
 };
 
 export type NpcBirthPoint = {
+    /** Coordinate link for this instance only, when its absolute position is known. */
+    map_link?: string,
     scene_id: number,
     id: number,
     position: [number, number, number] | null,
@@ -25,7 +27,6 @@ export type NpcBirthPoint = {
     group_id?: number,
     suite_ids?: number[],
     priority?: number,
-    raw_conditions?: Record<string, unknown>[][],
     platform?: { group_id: number, config_id: number },
     source: string,
 };

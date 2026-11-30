@@ -1,4 +1,6 @@
 import { isTaskCondition, type TaskConditionToken, type TaskStepCondition } from './task.js';
+import { is_map_place_id } from './inline_link.js';
+import { includesValue } from './guards.js';
 
 /** Wiki task route and exported page step ID, never a source subquest ID. */
 export interface MapTaskStep { task: string; step: number }
@@ -221,7 +223,7 @@ export interface MapScene { schema: 1; id: string; label: string; bounds: [MapCo
     /** Converted native badge URLs shared by all layered points in this scene. */
     layerMarkerIcons?: { normal: string; active: string };
     markers: MapMarker[]; regions: MapRegion[]; areas?: MapArea[]; layers: MapLayerChoice[]; states: MapStateChoice[]; maskConditions?: MapMaskConditions[]; maskGroups?: MapMaskGroup[]; issues: string[] }
-export interface MapSceneIndex { schema: 1; scenes: Array<{ id: string; label: string; counts: { overlays: number; markers: number; regions: number; areas?: number; layers: number } }> }
+export interface MapSceneIndex { schema: 1; scenes: Array<{ id: string; label: string; placeIds?: string[]; counts: { overlays: number; markers: number; regions: number; areas?: number; layers: number } }> }
 function coordinate(value: unknown): value is MapCoordinate { return object(value) && keys(value, ['x', 'y']) && Number.isFinite(value.x) && Number.isFinite(value.y); }
 function bounds(value: unknown): boolean { return Array.isArray(value) && value.length === 2 && value.every(coordinate); }
 export function isMapPredicate(value: unknown, depth = 0): value is MapPredicate {
@@ -229,17 +231,17 @@ export function isMapPredicate(value: unknown, depth = 0): value is MapPredicate
     if (value.op === 'constant') return keys(value, ['op', 'value']) && typeof value.value === 'boolean';
     if (value.op === 'unknown') return keys(value, ['op', 'reason']) && typeof value.reason === 'string';
     if (value.op === 'selected') return keys(value, ['op', 'key', 'values']) && identifier(value.key) && Array.isArray(value.values) && value.values.length > 0 && value.values.every(identifier);
-    return ['all', 'any'].includes(String(value.op)) && keys(value, ['op', 'args']) && Array.isArray(value.args) && value.args.length > 0 && value.args.every(arg => isMapPredicate(arg, depth + 1));
+    return includesValue(['all', 'any'], value.op) && keys(value, ['op', 'args']) && Array.isArray(value.args) && value.args.length > 0 && value.args.every(arg => isMapPredicate(arg, depth + 1));
 }
 function condition(value: Record<string, unknown>): boolean { return value.condition === undefined || isMapPredicate(value.condition); }
 function evidence(value: unknown): boolean { return value === 'native' || value === 'manual-reference'; }
 function overlay(value: unknown): boolean {
     if (!object(value) || !keys(value, ['id', 'image', 'label', 'bounds', 'zIndex', 'kind', 'evidence'], ['layerId', 'condition', 'opacity', 'corners', 'edgeFade','conditionEvidence','blend'])) return false;
     if (!identifier(value.id) || typeof value.image !== 'string' || !value.image.startsWith('/images/') || typeof value.label !== 'string' || !bounds(value.bounds)
-        || !Number.isFinite(value.zIndex) || !['base','cover','layer','boundary'].includes(String(value.kind)) || !evidence(value.evidence) || !condition(value)) return false;
+        || !Number.isFinite(value.zIndex) || !includesValue(['base','cover','layer','boundary'], value.kind) || !evidence(value.evidence) || !condition(value)) return false;
     if (value.layerId !== undefined && !identifier(value.layerId)) return false;
-    if (value.conditionEvidence !== undefined && !['source','manual-reference','unresolved'].includes(String(value.conditionEvidence))) return false;
-    if (value.blend !== undefined && !['normal','additive'].includes(String(value.blend))) return false;
+    if (value.conditionEvidence !== undefined && !includesValue(['source','manual-reference','unresolved'], value.conditionEvidence)) return false;
+    if (value.blend !== undefined && !includesValue(['normal','additive'], value.blend)) return false;
     if (value.opacity !== undefined && (typeof value.opacity !== 'number' || !Number.isFinite(value.opacity) || value.opacity < 0 || value.opacity > 1)) return false;
     if (value.corners !== undefined && (!Array.isArray(value.corners) || value.corners.length !== 4 || !value.corners.every(coordinate))) return false;
     if (value.edgeFade !== undefined) { const edge = value.edgeFade; if (!object(edge) || !keys(edge, ['horizontal','vertical']) || !['horizontal','vertical'].every(key => typeof edge[key] === 'number' && (edge[key] as number) >= 0 && (edge[key] as number) <= 0.5)) return false; }
@@ -251,13 +253,13 @@ function marker(value: unknown): boolean {
         && (value.icon === undefined || mapIcon(value.icon))
         && (value.minZoom === undefined || typeof value.minZoom === 'number' && Number.isFinite(value.minZoom))
         && (value.labelMinZoom === undefined || typeof value.labelMinZoom === 'number' && Number.isFinite(value.labelMinZoom))
-        && ['point','teleport','statue','viewpoint','domain','place','npc','label'].includes(String(value.kind)) && condition(value)
+        && includesValue(['point','teleport','statue','viewpoint','domain','place','npc','label'], value.kind) && condition(value)
         && (value.layerId === undefined || identifier(value.layerId)) && (value.recordId === undefined || identifier(value.recordId))
         && (value.labelVariants === undefined || Array.isArray(value.labelVariants) && value.labelVariants.every(variant => object(variant) && keys(variant, ['label','condition']) && typeof variant.label === 'string' && isMapPredicate(variant.condition)));
 }
 function region(value: unknown): boolean {
     return object(value) && keys(value, ['id','label','rings','kind','evidence'], ['condition','extent','layerId','description','circles','mesh']) && identifier(value.id) && typeof value.label === 'string'
-        && ['region','playable-boundary','layer-extent'].includes(String(value.kind)) && evidence(value.evidence) && condition(value)
+        && includesValue(['region','playable-boundary','layer-extent'], value.kind) && evidence(value.evidence) && condition(value)
         && (value.layerId === undefined || identifier(value.layerId)) && (value.description === undefined || typeof value.description === 'string')
         && (value.circles === undefined || Array.isArray(value.circles) && value.circles.every(circle => object(circle) && keys(circle,['center','radius']) && coordinate(circle.center) && typeof circle.radius === 'number' && Number.isFinite(circle.radius) && circle.radius > 0))
         && (value.mesh === undefined || mesh(value.mesh))
@@ -281,7 +283,7 @@ function mesh(value: unknown): value is MapMesh {
     return Array.isArray(value.triangles) && value.triangles.length > 0 && value.triangles.every(triangle=>Array.isArray(triangle) && triangle.length===3 && triangle.every(index=>Number.isSafeInteger(index) && index>=0 && index<length))
         && Array.isArray(value.uv) && value.uv.length===length && value.uv.every(uv=>Array.isArray(uv) && uv.length===2 && uv.every(Number.isFinite))
         && typeof value.texture==='string' && value.texture.startsWith('/images/') && Array.isArray(value.color) && value.color.length===3 && value.color.every(channel=>Number.isFinite(channel) && channel>=0 && channel<=1)
-        && typeof value.opacity==='number' && Number.isFinite(value.opacity) && value.opacity>=0 && value.opacity<=1 && ['normal','additive'].includes(String(value.blend));
+        && typeof value.opacity==='number' && Number.isFinite(value.opacity) && value.opacity>=0 && value.opacity<=1 && includesValue(['normal','additive'], value.blend);
 }
 function layerChoice(value: unknown): boolean {
     return object(value) && keys(value, ['id','label','groupId','order'], ['oldLabel','condition','labelVariants','groupLabel']) && identifier(value.id) && typeof value.label === 'string' && identifier(value.groupId)
@@ -322,13 +324,13 @@ function maskConditions(value: unknown): value is MapMaskConditions {
         && (value.replay === undefined || object(value.replay) && keys(value.replay, ['initialVisible','visibleOption','evidence'])
             && (value.replay.initialVisible === null || typeof value.replay.initialVisible === 'boolean') && identifier(value.replay.visibleOption) && value.replay.visibleOption !== 'hidden' && value.replay.evidence === 'inferred')
         && Array.isArray(value.rules) && value.rules.every(rule => object(rule) && keys(rule, ['id','kind','label','when','effect'], ['recordId','previewOption','write'])
-            && identifier(rule.id) && ['selector','event','requirement'].includes(String(rule.kind)) && typeof rule.label === 'string' && maskExpression(rule.when)
+            && identifier(rule.id) && includesValue(['selector','event','requirement'], rule.kind) && typeof rule.label === 'string' && maskExpression(rule.when)
             && typeof rule.effect === 'string' && (rule.recordId === undefined || identifier(rule.recordId))
             && (rule.previewOption === undefined || rule.kind === 'selector' && (rule.when as unknown[]).length > 0 && identifier(rule.previewOption))
             && (rule.write === undefined || value.replay !== undefined && rule.kind === 'event' && object(rule.write)
                 && keys(rule.write, ['visible','order']) && typeof rule.write.visible === 'boolean' && Number.isSafeInteger(rule.write.order) && (rule.write.order as number) >= 0
                 && (rule.when as TaskConditionToken[]).length === 1 && typeof rule.when[0] !== 'string' && rule.when[0].type === 'step'
-                && typeof rule.when[0].task === 'string' && ['finished','failed'].includes(String(rule.when[0].state))))
+                && typeof rule.when[0].task === 'string' && includesValue(['finished','failed'], rule.when[0].state)))
         && new Set(value.rules.map(rule => rule.id)).size === value.rules.length;
 }
 /** Strict converted documents only; no game enum or raw dictionary is accepted. */
@@ -382,8 +384,13 @@ export function isMapScene(value: unknown): value is MapScene {
         && [...value.layers as MapLayerChoice[], ...value.markers as MapMarker[]].every(layer => (layer.labelVariants || []).every(variant => valid(variant.condition)));
 }
 export function isMapSceneIndex(value: unknown): value is MapSceneIndex {
+    const places = new Set<string>();
     return object(value) && keys(value, ['schema','scenes']) && value.schema === 1 && Array.isArray(value.scenes)
-        && value.scenes.every(scene => object(scene) && keys(scene, ['id','label','counts']) && identifier(scene.id) && typeof scene.label === 'string' && object(scene.counts)
+        && value.scenes.every(scene => object(scene) && keys(scene, ['id','label','counts'], ['placeIds']) && identifier(scene.id) && typeof scene.label === 'string' && object(scene.counts)
+            && (scene.placeIds === undefined || (Array.isArray(scene.placeIds) && scene.placeIds.every(id => {
+                if (!is_map_place_id(id) || places.has(id)) return false;
+                places.add(id); return true;
+            })))
             && keys(scene.counts, ['overlays','markers','regions','layers'], ['areas']) && Object.values(scene.counts).every(count => Number.isSafeInteger(count) && (count as number) >= 0))
         && new Set(value.scenes.map(scene => scene.id)).size === value.scenes.length;
 }
