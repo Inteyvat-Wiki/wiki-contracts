@@ -59,7 +59,7 @@ export function isUploadPath(value: unknown): value is string {
 }
 
 const REQUIRED_PATHS = Object.freeze([
-    'common/menu.json', 'common/maps.json', 'common/map/task_dependencies.json',
+    'common/menu.json', 'common/map/task_dependencies.json',
     ...CONTENT_CATEGORIES.map(category => `common/${category}/ids.json`),
     ...LOCALES.flatMap(({ code }) => [
         ...CONTENT_CATEGORIES.map(category => `${code}/${category}/pages.json`),

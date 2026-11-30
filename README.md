@@ -27,7 +27,7 @@ import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyva
 | common | PageDataTrait、ItemCommon、语义枚举、WikiImage、DocumentSource/Section/Relation |
 | task | Task、TaskTalk、TaskDialog、操作、条件、旁白、气泡生命周期和 TaskExport |
 | chapter_group | 章节组文档、页面和章节类型 |
-| character / weapon | 独立命名的 ExportDocument 与 DisplayResponse，以及共享 Page/Pages |
+| character / weapon | 独立命名的 ExportDocument 与 DisplayResponse，共享 Page/Pages，以及完整导出文档 guards |
 | artifact / book / geography / living_being / material / quest_item / readable | 原有 Wiki 文档与页面类型 |
 | archive / misc | 已转换、可发布的档案/杂项文档、列表、图片、关系、来源及导出结果 |
 | outfit | 独立装扮栏目：角色衣装、武器幻化、风之翼的 Item/Page、闭合类型及完整结构 guards |
@@ -40,7 +40,7 @@ import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyva
 | inline_link | 既有内联链接 token 协议、解析/编码、别名和 guards |
 | upload | 完整上传快照的文件清单、大小限制、状态/结果、路径及闭合结构校验；不含凭据或 I/O |
 
-根入口汇总这些导出，另显式开放 package.json。WIKI_CATEGORIES 使用导出文件夹名（如 living_being），包含 map；INLINE_LINK_CATEGORIES 使用链接 token 名（如 living-being），保持现有路由，不新增地图内联链接。
+根入口汇总这些导出，另显式开放 package.json。WIKI_CATEGORIES 使用导出文件夹名（如 living_being），包含 map；INLINE_LINK_CATEGORIES 只登记常规资料链接（如 living-being）。地图坐标和地点定位使用独立的链接格式。
 
 ## 层次与兼容边界
 
@@ -48,7 +48,7 @@ import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyva
 - 使用方直接引用包的公共子路径；已移除两端 25 个仅转发的文件。有本地扩展或语义别名的文件继续保留。data 的 SourceTaskCondition(s)、TaskStepReference、ChapterGroupIndex 属于生成器中间层，仍留在 data，不进入此包。
 - Wiki 的 Settings、TalkDisplayMode、TaskBubbleSubtitle 仍属本层。通用目录展示使用 `ContentPage<DirectoryCategory>`，不再把杂项伪装成 ArchivePage。shared/misc 的 MiscRecord 仅为旧工具保留本层显式适配，不作为包的文档协议，也不再用于定义前端 MiscItem。
 - MiscItem 不含上游 id/order/show/version/layout，也不含关系的 source_id。语言枚举为 Wiki 语言码，而非 genshin-db.Language。ConvertRaw、原始枚举映射与未处理上游键不迁入包。
-- 已发布来源/诊断字段保持兼容；例如 NPC 的 raw_conditions 是既有不透明证据字段，不导入上游枚举、增加透传机制或解释未知字段。游戏数据本身不打包。
+- NPC 的原始条件证据保留在上游，不再作为 raw_conditions 透传到发布文档；字幕同样逐字段转换。游戏数据本身不打包。
 - LanguageCode 为现有 15 种数据语言；LocaleCode 仅为当前启用的 zh_hans/en。新增语言或类别需要显式修改，不由上游对象键动态派生。
 
 ## 类型边界
@@ -67,7 +67,13 @@ type CharacterResponse = DisplayResponse<'character'>;
 
 ## 校验范围
 
+`isCharacterExportDocument` / `isWeaponExportDocument` 检查全部必需字段及嵌套技能、标量/数组参数、故事、语音、数值表和精炼材料，并拒绝额外文档字段。对应 Page guards 检查公共页面字段及元素、武器种类、星级；这些 guards 同时用于 wiki-data 出口与 Wiki 读入/上传边界。字段结构正确不等于源数值、图片存在性或关联关系已经正确。其他未提供完整 guard 的栏目仍不能宣称已完成深层文档校验。
+
 `isOutfitItem` / `isOutfitPage` 检查装扮发布字段、角色引用、图片种类与页面元数据，并拒绝额外字段（含嵌套字段）。缺图使用 `icon: null` / 空图片数组；数组中的 URL 必须为非空字符串。它们不检查文件存在性或角色是否已发布，这些由 wiki-data 负责；服务端再统一处理原文占位符和标记。
+
+`isBook` / `isMaterial` / `isLivingBeing` / `isQuestItem` 检查共用物品文档及全部描述段落；材料和生物使用闭合分类，书籍和任务道具的 `type` 为 `null`。对应 Page guards 检查分类、书籍系列等必需元数据。缺少源类型文字时应省略该描述行，而不是发布缺少 `description` 的半条记录。
+
+`registry` 的 `DEEP_CONTENT_GUARDS` 是上述七类的运行时校验入口，供导出检查和服务端读入/上传共同使用；缺席的栏目不会被隐式当作已深层校验。
 
 地图场景的可选 `maskConditions` 使用已转换的 `TaskConditionToken` 展示原生图像组选择、配置状态和任务状态修改记录，与图像预览选择分别保存。`isMapScene` 检查表达式栈、额外字段、重复身份、图像及预览选项引用；源条件未闭合时不提供猜测的显隐谓词。地图条件规则的资料链接是否存在、任务页面及步骤是否存在，由 wiki-data 完整导出检查验证。
 
@@ -83,7 +89,7 @@ isPageDataTrait、isWikiImage、isTaskCondition、isTaskConditionToken 是小型
 
 `DEFAULT_UPLOAD_LIMITS` 冻结为 250000 个文件、单文件 256 MiB、总文件内容 20 GiB、清单 64 MiB。可显式传入四个正安全整数作为限制；`getUploadManifestError(value, limits?)` 返回诊断字符串或 undefined，`isUploadManifest` 使用同一完整校验，没有不完整快照模式。文件大小至少 1 字节，总大小必须与逐项安全求和一致。清单按路径的 JavaScript 码元升序排列，禁止精确/大小写折叠重复和文件/目录前缀冲突。错误文本仅供诊断，不承诺稳定错误码。
 
-路径最长 512 字符，字符集为 ASCII 字母、数字、`_`、`-`、`.` 和分隔符 `/`；只接受 `common/**.json`、`en/**.json`、`zh_hans/**.json`、`images/**.png`。拒绝绝对路径、空路径段、`.`/`..` 路径段、反斜杠、冒号、百分号、控制字符、尾点/空格及 Windows 设备名称。完整快照必须包含 `common/menu.json`、`common/maps.json`、地图接口所需的 `common/map/task_dependencies.json`、每个 `CONTENT_CATEGORIES` 的 `common/<category>/ids.json`、两个启用语言的 `<locale>/<category>/pages.json` 和 `<locale>/map/{catalogue,scenes}.json`，当前合计 58 个必需文件。空栏目仍需文件，其内容可以为 `[]`；图片和条目文件可以为空集合。
+路径最长 512 字符，字符集为 ASCII 字母、数字、`_`、`-`、`.` 和分隔符 `/`；只接受 `common/**.json`、`en/**.json`、`zh_hans/**.json`、`images/**.png`。拒绝绝对路径、空路径段、`.`/`..` 路径段、反斜杠、冒号、百分号、控制字符、尾点/空格及 Windows 设备名称。完整快照必须包含 `common/menu.json`、地图接口所需的 `common/map/task_dependencies.json`、每个 `CONTENT_CATEGORIES` 的 `common/<category>/ids.json`、两个启用语言的 `<locale>/<category>/pages.json` 和 `<locale>/map/{catalogue,scenes}.json`，当前合计 57 个必需文件。已退役的 `common/maps.json` 不再必需；旧导出若保留它，服务端仍校验其结构。空栏目仍需文件，其内容可以为 `[]`；图片和条目文件可以为空集合。
 
 对象校验计算紧凑 JSON 的清单字节数；接收方仍须在解析之前限制实际 UTF-8 字节数（包括空白），核验文件内容/哈希、尾部及 EOF，并验证真实路径、符号链接和文档引用。此模块不验证 JSON/PNG 文件内容，也不包含游戏数值、文件系统代码、Node 全局变量或运行时依赖。构建自动生成 upload 的 CJS/ESM 与两套声明，显式 exports 不开放其他内部路径。
 
@@ -102,5 +108,7 @@ package.json 的显式 exports 仍保留：它是稳定公共接口的白名单�
 发布白名单仅包括 dist、package.json、README、LICENSE、NOTICES；源码留在仓库，dist 不提交。测试、开发工具、游戏内容与消费方代码不打包。
 
 ## Map location inline links
+
+`inline_map_place_link_text(id)` creates `[[iw:map-place/point-3-1]]`; `map_place_path(id)` returns `/map?place=point-3-1`. Use an exported `src/data/maps.js` **places** ID; the scene index identifies its owner and the scene marker supplies its current position. Do not combine a place ID with coordinate or scene parameters.
 
 `inline_map_link_text(scene, x, z)` creates `[[iw:map/teyvat?x=123&z=-456]]`. The scene is an exported Wiki scene key; `x` and `z` are horizontal game coordinates. `parse_inline_links` returns an `InlineMapLinkToken`, distinct from content entry links. `map_location_path` constructs `/map?scene=teyvat&x=123&z=-456`; `parse_map_location` validates single decimal query values. Height and automatic floor selection are not part of this format. Map links do not use the entry metadata lookup API.

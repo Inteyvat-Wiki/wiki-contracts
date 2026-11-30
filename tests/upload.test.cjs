@@ -6,7 +6,7 @@ const { CONTENT_CATEGORIES } = require('@inteyvat-wiki/wiki-contracts/registry')
 const { LOCALES } = require('@inteyvat-wiki/wiki-contracts/language');
 const { DEFAULT_UPLOAD_LIMITS: defaults, isUploadPath, isUploadManifest, getUploadManifestError, isUploadStatus, isUploadResult } = upload;
 const hash = 'a'.repeat(64);
-const required = ['common/menu.json', 'common/maps.json', 'common/map/task_dependencies.json',
+const required = ['common/menu.json', 'common/map/task_dependencies.json',
     ...CONTENT_CATEGORIES.map(category => `common/${category}/ids.json`),
     ...LOCALES.flatMap(({ code }) => [...CONTENT_CATEGORIES.map(category => `${code}/${category}/pages.json`),
         `${code}/map/catalogue.json`, `${code}/map/scenes.json`])];
@@ -57,7 +57,7 @@ test('paths reject traversal, unsafe ASCII, devices, inactive locales, wrong roo
 
 test('complete empty-category snapshots are accepted and each required index is mandatory', () => {
     // Two bytes represents an empty [] index: the file is mandatory, its IDs need not be nonempty.
-    assert.equal(required.length, 58);
+    assert.equal(required.length, 57);
     const valid = manifest(['images/test.png']);
     assert.equal(getUploadManifestError(valid), undefined);
     assert(isUploadManifest(valid));
@@ -76,11 +76,11 @@ test('complete empty-category snapshots are accepted and each required index is 
     invalid(wrongCase);
 });
 
-test('a formerly complete 57-file snapshot without map task dependencies is rejected', async () => {
+test('native map exports need task dependencies but no retired common maps index', async () => {
     const incomplete = manifest();
     incomplete.files = incomplete.files.filter(file => file.path !== 'common/map/task_dependencies.json');
     incomplete.totalBytes -= 2;
-    assert.equal(incomplete.files.length, 57);
+    assert.equal(incomplete.files.length, 56);
     const esm = await import('@inteyvat-wiki/wiki-contracts/upload');
     for (const api of [upload, esm]) {
         assert.equal(api.getUploadManifestError(incomplete), 'Incomplete upload snapshot: missing common/map/task_dependencies.json');
