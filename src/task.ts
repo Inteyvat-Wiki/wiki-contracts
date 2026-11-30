@@ -79,11 +79,13 @@ export type TaskVariableOperation = {
     branches?: TaskDialogBranch[],
 };
 
+export type TaskItemPage = { category: 'quest_item' | 'material', id: string };
+
 export type TaskItemOperation = {
     type: 'item',
     action: 'obtain' | 'give' | 'remove',
-    items: { id: number, count: number | null, name?: string, icon?: string, page?: string }[],
-    choices?: { id: number, name?: string, icon?: string, page?: string }[],
+    items: { id: number, count: number | null, name?: string, icon?: string, page?: TaskItemPage }[],
+    choices?: { id: number, name?: string, icon?: string, page?: TaskItemPage }[],
     count?: number,
     giving_id?: number,
     reward_id?: number,
@@ -105,6 +107,7 @@ export type TaskDialog = {
 };
 
 export type TaskTriggerPoint = {
+    map_link?: string,
     scene_id: number,
     point_id?: number,
     position: [number, number, number],

@@ -1,4 +1,6 @@
 import type { WeaponType, PageDataTrait } from "./common.js";
+import { isWeaponType, isPageDataTrait } from './common.js';
+import { shape, arrayOf, recordOf, nullable, oneOf, stringValue } from './guards.js';
 
 export type WeaponExportDocument = {
     name: string,
@@ -32,6 +34,20 @@ export interface WeaponPage extends PageDataTrait {
 }
 
 export type WeaponPages = WeaponPage[];
+
+const statRows = arrayOf(recordOf(stringValue, key => /^(?:0|[1-9]\d*)$/.test(key)));
+export const isWeaponExportDocument = shape<WeaponExportDocument>({
+    name: stringValue, icon: stringValue, awaken_icon: stringValue, type: isWeaponType, star: oneOf([1, 2, 3, 4, 5]),
+    stats: shape({base: statRows, substats_name: nullable(stringValue), substats: nullable(statRows)}),
+    effect: nullable(shape({name: stringValue, description: stringValue, values: arrayOf(arrayOf(stringValue))})),
+    description: stringValue, story: arrayOf(stringValue),
+    refine_material: nullable(shape({name: stringValue, icon: stringValue, description: stringValue})),
+});
+
+export function isWeaponPage(value: unknown): value is WeaponPage {
+    return isPageDataTrait(value) && typeof value.icon === 'string' && value.star !== null
+        && 'type' in value && isWeaponType(value.type);
+}
 
 /** Server-rendered response: refinement values are already interpolated. */
 export type WeaponDisplayResponse = Omit<WeaponExportDocument, 'effect'> & {

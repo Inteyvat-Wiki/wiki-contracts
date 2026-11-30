@@ -16,7 +16,11 @@ export { ARCHIVE_CATEGORIES, is_archive_category } from './category.js';
 
 export type { ArchiveCategory } from './category.js';
 
-export type ArchiveClassification = { id: string; group_id: string; group_name: string; name: string };
+export type ArchiveClassification = {
+    id: string; group_id: string; group_name: string; name: string;
+    /** Optional display position among the children of this classification group. */
+    order?: number;
+};
 
 export type ArchiveImage = WikiImage;
 

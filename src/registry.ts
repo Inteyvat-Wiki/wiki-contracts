@@ -14,7 +14,14 @@ import type { QuestItem, QuestItemPage } from './quest_item.js';
 import type { ArchiveItem, ArchivePage } from './archive.js';
 import type { MiscItem, MiscPage } from './misc.js';
 import type { OutfitItem, OutfitPage } from './outfit.js';
-import { includesValue } from './guards.js';
+import { includesValue, type Guard } from './guards.js';
+import { isCharacterExportDocument, isCharacterPage } from './character.js';
+import { isWeaponExportDocument, isWeaponPage } from './weapon.js';
+import { isBook, isBookPage } from './book.js';
+import { isMaterial, isMaterialPage } from './material.js';
+import { isLivingBeing, isLivingBeingPage } from './living_being.js';
+import { isQuestItem, isQuestItemPage } from './quest_item.js';
+import { isOutfitItem, isOutfitPage } from './outfit.js';
 
 type Contract<Document, Page, Response = Document> = { document: Document; page: Page; response: Response };
 
@@ -49,3 +56,16 @@ export type DisplayResponse<C extends ContentCategory> = ContentContractMap[C]['
 export type ContentPage<C extends ContentCategory> = ContentContractMap[C]['page'];
 export type ContentPages<C extends ContentCategory> = ContentPage<C>[];
 export type ContentExport<C extends ContentCategory> = { files: { id: string; data: ExportDocument<C> }[]; list: ContentPages<C> };
+
+/** Shared publication/read coverage. Missing categories are NOT deeply validated. */
+export const DEEP_CONTENT_GUARDS: Partial<{[C in ContentCategory]: {
+    document: Guard<ExportDocument<C>>; page: Guard<ContentPage<C>>;
+}}> = Object.freeze({
+    character: { document: isCharacterExportDocument, page: isCharacterPage },
+    weapon: { document: isWeaponExportDocument, page: isWeaponPage },
+    book: { document: isBook, page: isBookPage },
+    material: { document: isMaterial, page: isMaterialPage },
+    living_being: { document: isLivingBeing, page: isLivingBeingPage },
+    quest_item: { document: isQuestItem, page: isQuestItemPage },
+    outfit: { document: isOutfitItem, page: isOutfitPage },
+});

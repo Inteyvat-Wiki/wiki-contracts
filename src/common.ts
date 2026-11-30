@@ -2,21 +2,12 @@ export type ElementType = 'pyro' | 'hydro' | 'anemo' | 'electro' | 'dendro' | 'c
 
 export type WeaponType = 'sword' | 'claymore' | 'polearm' | 'bow' | 'catalyst';
 
-export type MaterialType = 'forge' | 'material'
-    | 'develop'
-    | 'character_develop' | 'character_ascension' | 'character_talent'
-    | 'talent_develop'
-    | 'weapon_ascension'
-    | 'precious' | 'chest' | 'gadget'
-    | 'wood' | 'fish' | 'food';
-
-export type LivingBeingType =
-    'enemy_elemental' | 'enemy_hilichurl' | 'enemy_abyss' | 'enemy_fatui' | 'enemy_automaton' | 'enemy_human' | 'enemy_others' | 'enemy_boss'
-    | 'animal_bird' | 'animal_beast' | 'animal_fish' | 'animal_others';
+export type MaterialType = typeof MATERIAL_TYPES[number];
+export type LivingBeingType = typeof LIVING_BEING_TYPES[number];
 
 export type GeographyType = 'viewpoint' | 'dungeon';
 
-export type GeographyArea = 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan' | 'nod-krai';
+export type GeographyArea = 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan' | 'nod-krai' | 'snezhnaya';
 
 export type PageDataTrait = {
     id: string,
@@ -60,7 +51,32 @@ export type DocumentRelation = { category: string; id: string; name: string; rol
 
 import { isWikiId } from './ids.js';
 
-import { isRecord as record, includesValue } from './guards.js';
+import { isRecord as record, includesValue, type Guard, shape, stringValue, oneOf, nullable, arrayOf } from './guards.js';
+
+export const ELEMENT_TYPES = Object.freeze(['pyro', 'hydro', 'anemo', 'electro', 'dendro', 'cryo', 'geo'] as const satisfies readonly ElementType[]);
+export const WEAPON_TYPES = Object.freeze(['sword', 'claymore', 'polearm', 'bow', 'catalyst'] as const satisfies readonly WeaponType[]);
+export function isElementType(value: unknown): value is ElementType { return includesValue(ELEMENT_TYPES, value); }
+export function isWeaponType(value: unknown): value is WeaponType { return includesValue(WEAPON_TYPES, value); }
+
+export const MATERIAL_TYPES = Object.freeze(['forge', 'material', 'develop', 'character_develop', 'character_ascension',
+    'character_talent', 'talent_develop', 'weapon_ascension', 'precious', 'chest', 'gadget', 'wood', 'fish', 'food'] as const);
+export const LIVING_BEING_TYPES = Object.freeze(['enemy_elemental', 'enemy_hilichurl', 'enemy_abyss', 'enemy_fatui',
+    'enemy_automaton', 'enemy_human', 'enemy_others', 'enemy_boss', 'animal_bird', 'animal_beast', 'animal_fish', 'animal_others'] as const);
+export function isMaterialType(value: unknown): value is MaterialType { return includesValue(MATERIAL_TYPES, value); }
+export function isLivingBeingType(value: unknown): value is LivingBeingType { return includesValue(LIVING_BEING_TYPES, value); }
+
+type ItemInfo = ItemCommon<string | null>['info'][number];
+const descriptionInfo = shape<Extract<ItemInfo, {type: 'description'}>>({title: stringValue, description: stringValue, type: oneOf(['description'])});
+const textInfo = shape<Extract<ItemInfo, {type: 'normal' | 'text'}>>({title: nullable(stringValue), description: stringValue, type: oneOf(['normal', 'text'])});
+const textListInfo = shape<Extract<ItemInfo, {type: 'text-list'}>>({title: nullable(stringValue), description: arrayOf(stringValue), type: oneOf(['text-list'])});
+export function isItemInfo(value: unknown): value is ItemInfo {
+    return descriptionInfo(value) || textInfo(value) || textListInfo(value);
+}
+
+/** A common closed shape, specialized with each category's own type guard. */
+export function itemCommonGuard<T extends string | null>(type: Guard<T>): Guard<ItemCommon<T>> {
+    return shape<ItemCommon<T>>({name: stringValue, icon: stringValue, star: nullable(oneOf([1, 2, 3, 4, 5])), type, info: arrayOf(isItemInfo)});
+}
 
 export function isWikiImage(value: unknown): value is WikiImage {
     return record(value) && typeof value.name === 'string' && (value.url === null || typeof value.url === 'string')

@@ -7,6 +7,17 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const manifest = require('../package.json');
 
+function assertSameRuntime(cjs, esm, label) {
+    assert.equal(typeof esm, typeof cjs, label);
+    if (typeof cjs === 'function') return;
+    if (cjs !== null && typeof cjs === 'object') {
+        assert.notEqual(esm, null, label);
+        assert.equal(Array.isArray(esm), Array.isArray(cjs), label);
+        assert.deepEqual(Object.keys(esm).sort(), Object.keys(cjs).sort(), label);
+        for (const key of Object.keys(cjs)) assertSameRuntime(cjs[key], esm[key], `${label}.${key}`);
+    } else assert.deepEqual(cjs, esm, label);
+}
+
 test('every explicit export has matching CJS/ESM runtime and an existing declaration', async () => {
     for (const [subpath, target] of Object.entries(manifest.exports)) {
         if (subpath === './package.json') continue;
@@ -14,10 +25,7 @@ test('every explicit export has matching CJS/ESM runtime and an existing declara
         const cjs = require(specifier);
         const esm = await import(specifier);
         assert.deepEqual(Object.keys(esm).sort(), Object.keys(cjs).sort(), specifier);
-        for (const key of Object.keys(cjs)) {
-            if (typeof cjs[key] === 'function') assert.equal(typeof esm[key], 'function', `${specifier}:${key}`);
-            else assert.deepEqual(cjs[key], esm[key], `${specifier}:${key}`);
-        }
+        for (const key of Object.keys(cjs)) assertSameRuntime(cjs[key], esm[key], `${specifier}:${key}`);
         for (const branch of Object.values(target)) for (const file of Object.values(branch)) assert(fs.statSync(path.join(root, file)).isFile(), file);
     }
 });
@@ -35,6 +43,13 @@ test('native ESM and CJS compiled from the same TS sources have identical behavi
     }
     assert.deepEqual(cjs.parse_inline_links('[[iw:task/quest-v1.x]]'), esm.parse_inline_links('[[iw:task/quest-v1.x]]'));
     assert.equal(cjs.inline_link_text('quest_item', 'a'), esm.inline_link_text('quest_item', 'a'));
+    for (const category of Object.keys(cjs.DEEP_CONTENT_GUARDS)) {
+        for (const kind of ['document', 'page']) {
+            for (const value of [undefined, null, [], {}, 'text', {name: 'Missing fields'}]) {
+                assert.equal(cjs.DEEP_CONTENT_GUARDS[category][kind](value), esm.DEEP_CONTENT_GUARDS[category][kind](value), `${category}.${kind}`);
+            }
+        }
+    }
 });
 
 test('all runtime subpaths execute without Node, fs, process or browser globals', () => {

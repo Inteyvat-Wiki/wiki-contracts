@@ -1,4 +1,6 @@
 import type { ElementType, WeaponType, PageDataTrait } from "./common.js";
+import { isElementType, isWeaponType, isPageDataTrait } from './common.js';
+import { shape, arrayOf, recordOf, nullable, oneOf, stringValue, finiteNumber } from './guards.js';
 
 export type CharacterExportDocument = {
     name: string,
@@ -74,6 +76,28 @@ export interface CharacterPage extends PageDataTrait {
 }
 
 export type CharacterPages = CharacterPage[];
+
+const statRows = arrayOf(recordOf(stringValue, key => /^(?:0|[1-9]\d*)$/.test(key)));
+const textSection = shape<CharacterExportDocument['stories'][number]>({title: stringValue, content: stringValue, tips: arrayOf(stringValue)});
+export const isCharacterExportDocument = shape<CharacterExportDocument>({
+    name: stringValue, icon: stringValue, splash: stringValue, element: isElementType, weapon: isWeaponType, star: oneOf([4, 5]),
+    info: arrayOf(shape({title: stringValue, description: stringValue})),
+    stats: shape({hp: statRows, atk: statRows, def: statRows, substats: arrayOf(shape({name: stringValue, value: arrayOf(stringValue)}))}),
+    skills: arrayOf(shape({id: finiteNumber, sub_ids: nullable(arrayOf(finiteNumber)), title: stringValue, icon: stringValue,
+        description: stringValue, details: nullable(arrayOf(stringValue)), params: nullable(recordOf(arrayOf(finiteNumber)))})),
+    talents: arrayOf(shape({id: finiteNumber, title: stringValue, icon: nullable(stringValue), description: stringValue,
+        unlock_ascension: finiteNumber, params: nullable(recordOf(finiteNumber))})),
+    constellations: arrayOf(shape({id: finiteNumber, title: stringValue, icon: stringValue, description: stringValue})),
+    link_description: arrayOf(shape({id: finiteNumber, title: stringValue, description: stringValue})),
+    stories: arrayOf(textSection),
+    voiceovers: arrayOf(shape({title: stringValue, type: stringValue, content: stringValue, tips: arrayOf(stringValue)})),
+    images: arrayOf(shape({title: stringValue, image: stringValue, description: nullable(stringValue)})),
+});
+
+export function isCharacterPage(value: unknown): value is CharacterPage {
+    return isPageDataTrait(value) && typeof value.icon === 'string' && (value.star === 4 || value.star === 5)
+        && 'element' in value && isElementType(value.element) && 'weapon' in value && isWeaponType(value.weapon);
+}
 
 /** Server-rendered response: presentation IDs, subtitles and resolved skill details. */
 export type CharacterDisplayResponse = Omit<CharacterExportDocument, 'skills' | 'talents' | 'constellations'> & {
