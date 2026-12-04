@@ -7,6 +7,14 @@ test('computed floor names accept only converted completed-step bindings', () =>
     const condition={id:'task-step',type:'step',task:'ripe_for_trouble',step:21,state:'finished',title:'Task',subtitle:'Talk'};
     const choice={id:'name',label:'Name',evidence:'source',options:[{id:'fulfilled',label:'Yes'},{id:'unfulfilled',label:'No'}],taskCondition:condition};
     assert(isMapScene({...scene(),states:[choice]}));
+    const namedScene=(condition,evidence='inferred',state=choice)=>({...scene(),states:[state],
+        markers:[{id:'place',kind:'label',position:{x:0,y:0},label:'Old',description:'',
+            labelVariants:[{label:'New',condition,completionEvidence:evidence}]}]});
+    const matches={op:'selected',key:'name',values:['fulfilled']};
+    assert(isMapScene(namedScene(matches)));
+    assert(!isMapScene(namedScene({...matches,values:['unfulfilled']})));
+    assert(!isMapScene(namedScene(matches,'raw')));
+    assert(!isMapScene(namedScene(matches,'inferred',{...choice,taskCondition:undefined})));
     for(const bad of [{...choice,default:'fulfilled'},{...choice,taskCondition:{...condition,task:null}},
         {...choice,taskCondition:{...condition,sourceQuest:7502012}},{...choice,taskCondition:{...condition,state:'failed'}},
         {...choice,options:[{id:'fulfilled',label:'Yes'}]}]) assert(!isMapScene({...scene(),states:[bad]}));
@@ -77,6 +85,10 @@ test('area objects keep independent parts and reject invalid geometry or parent 
     const child={...parent,id:'world-area-1402',recordId:'world-area-1402',label:'奔狼领',level:2,parentId:parent.id,polygons:[polygon,{...polygon,minimumHeight:180,maximumHeight:217}]};
     const valid=areas=>isMapScene({...scene(),areas});
     assert(valid([parent,child]));
+    const withName = condition => ({...child,labelVariants:[{label:'Alternate',condition}]});
+    assert(valid([parent,withName({op:'constant',value:true})]));
+    assert(!valid([parent,withName({op:'selected',key:'missing',values:['new']})]));
+    assert(!valid([parent,withName({raw:'quest'})]));
     assert(!valid([child]));
     assert(!valid([parent,parent]));
     assert(!valid([parent,{...child,parentId:child.id}]));
@@ -116,6 +128,12 @@ test('spatial mask groups cover every mask once and preserve all related conditi
     const group={id:'region',label:'Mask group 1',position:{x:5,y:5},overlayIds:['a','b'],conditionIds:['condition-a','condition-b']};
     const valid=groups=>isMapScene({...scene(),overlays,states,maskConditions:conditions,maskGroups:groups});
     assert(valid([group]));
+    const named={id:'place',kind:'label',label:'Old',position:{x:4,y:5},description:'',labelVariants:[{label:'New',condition:{op:'constant',value:true}}]};
+    const namesOnly={id:'names',label:'Names',position:named.position,overlayIds:[],conditionIds:[],renameIds:['place']};
+    const check=groups=>isMapScene({...scene(),overlays,states,maskConditions:conditions,maskGroups:groups,markers:[named]});
+    assert(check([group,namesOnly])); assert(check([{...group,renameIds:['place']}]));
+    for(const groups of [[group],[group,{...namesOnly,renameIds:[]}],[group,{...namesOnly,renameIds:['other']}],
+        [{...group,renameIds:['place']},namesOnly],[group,{...namesOnly,conditionIds:['condition-a']}]]) assert(!check(groups));
     for(const invalid of [[],[group,group],[{...group,position:{x:NaN,y:0}}],[{...group,overlayIds:['a']}],
         [{...group,overlayIds:['a','a','b']}],[{...group,overlayIds:['a','missing']}],[{...group,conditionIds:['condition-a']}],
         [{...group,conditionIds:['condition-a','missing']}],[{...group,conditionIds:['condition-a','condition-a']}],
