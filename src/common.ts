@@ -5,9 +5,11 @@ export type WeaponType = 'sword' | 'claymore' | 'polearm' | 'bow' | 'catalyst';
 export type MaterialType = typeof MATERIAL_TYPES[number];
 export type LivingBeingType = typeof LIVING_BEING_TYPES[number];
 
-export type GeographyType = 'viewpoint' | 'dungeon';
+export const GEOGRAPHY_TYPES = Object.freeze(['viewpoint', 'dungeon', 'region_intro'] as const);
+export type GeographyType = typeof GEOGRAPHY_TYPES[number];
 
-export type GeographyArea = 'mondstadt' | 'liyue' | 'inazuma' | 'sumeru' | 'fontaine' | 'natlan' | 'nod-krai' | 'snezhnaya';
+export const GEOGRAPHY_AREAS = Object.freeze(['mondstadt', 'liyue', 'inazuma', 'sumeru', 'fontaine', 'natlan', 'nod-krai', 'snezhnaya', 'temple_of_space'] as const);
+export type GeographyArea = typeof GEOGRAPHY_AREAS[number];
 
 export type PageDataTrait = {
     id: string,

@@ -7,6 +7,7 @@ import type { Material, MaterialPage } from './material.js';
 import type { Readable, ReadablePage } from './readable.js';
 import type { LivingBeing, LivingBeingPage } from './living_being.js';
 import type { Geography, GeographyPage } from './geography.js';
+import { isGeography, isGeographyPage } from './geography.js';
 import type { ChapterGroup, ChapterGroupPage } from './chapter_group.js';
 import type { Task, TaskPage } from './task.js';
 import type { Npc, NpcPage } from './npc.js';
@@ -66,6 +67,7 @@ export const DEEP_CONTENT_GUARDS: Partial<{[C in ContentCategory]: {
     book: { document: isBook, page: isBookPage },
     material: { document: isMaterial, page: isMaterialPage },
     living_being: { document: isLivingBeing, page: isLivingBeingPage },
+    geography: { document: isGeography, page: isGeographyPage },
     quest_item: { document: isQuestItem, page: isQuestItemPage },
     outfit: { document: isOutfitItem, page: isOutfitPage },
 });
