@@ -65,6 +65,8 @@ test('all runtime subpaths execute without Node, fs, process or browser globals'
         return exports;
     }
     const browser = load('./index.js');
+    assert(browser.isExportMessage(browser.message('living-being.type')));
+    assert.equal(browser.isExportMessage('exported.living-being.type'), false);
     assert(browser.isWikiId('quest-v1.x'));
     assert(browser.isLocaleCode('en'));
     assert(browser.is_archive_category('tcg'));

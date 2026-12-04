@@ -30,6 +30,7 @@
     "test:pack": "npm pack --dry-run --json"
   },
   "exports": {
+    "./export_message": {"import":{"types":"./dist/esm/export_message.d.ts","default":"./dist/esm/export_message.js"},"require":{"types":"./dist/cjs/export_message.d.ts","default":"./dist/cjs/export_message.js"}},
     "./upload": {"import":{"types":"./dist/esm/upload.d.ts","default":"./dist/esm/upload.js"},"require":{"types":"./dist/cjs/upload.d.ts","default":"./dist/cjs/upload.js"}},
     "./outfit": {"import":{"types":"./dist/esm/outfit.d.ts","default":"./dist/esm/outfit.js"},"require":{"types":"./dist/cjs/outfit.d.ts","default":"./dist/cjs/outfit.js"}},
     "./registry": {"import":{"types":"./dist/esm/registry.d.ts","default":"./dist/esm/registry.js"},"require":{"types":"./dist/cjs/registry.d.ts","default":"./dist/cjs/registry.js"}},

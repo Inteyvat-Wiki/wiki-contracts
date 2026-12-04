@@ -38,11 +38,18 @@ import type { CharacterExportDocument, CharacterDisplayResponse } from '@inteyva
 | category | WikiCategory、DirectoryCategory、档案/杂项/教程常量、类别 guards、内联链接类别与固定路径表 |
 | registry | 普通内容栏目与导出文档、页面列表、展示响应的一一对应关系 |
 | inline_link | 既有内联链接 token 协议、解析/编码、别名和 guards |
+| export_message | 导出文本引用 ExportMessage、ExportText、message、isExportMessage 和 mapExportMessages；不解析或渲染文本 |
 | upload | 完整上传快照的文件清单、大小限制、状态/结果、路径及闭合结构校验；不含凭据或 I/O |
 
 根入口汇总这些导出，另显式开放 package.json。WIKI_CATEGORIES 使用导出文件夹名（如 living_being），包含 map；INLINE_LINK_CATEGORIES 只登记常规资料链接（如 living-being）。地图坐标和地点定位使用独立的链接格式。
 
 ## 层次与兼容边界
+
+`message('living-being.type', { count: 2 })` 生成 `{ $t: 'exported.living-being.type', params: { count: 2 } }`；省略参数时只有 `$t` 字段。传入未加前缀的目录键；路径以点分段，段名和参数名仅允许 ASCII 字母、数字、下划线及非首位的连字符，不允许原型相关键（包括 `constructor`、`prototype`、`__proto__` 和 Object.prototype 的自有名称）。参数值只允许字符串或有限数值。非法输入抛出 TypeError。
+
+`isExportMessage(value: unknown)` 只识别上述闭合对象，不查目录是否存在。`ExportText = string | ExportMessage` 中的字符串仍是普通原文，即使形似目录键或标记也不解析。
+
+`mapExportMessages(value: unknown, resolve: (ref: ExportMessage) => string): unknown` 迭代遍历 JSON 的自有可枚举字段（含数组及根节点），只用回调替换合法的引用对象；带自有 `$t` 但协议不合法时抛出 TypeError。输入不变；只复制被替换节点的祖先，未变分支保持原对象，无引用时直接返回输入。原字符串及回调返回的字符串都不重读、不转义、不做插值；目录查找和面向输出格式的转义由调用方负责。
 
 - data 的 Character/Weapon 旧别名指向 CharacterExportDocument/WeaponExportDocument；Wiki app 的同名旧别名指向 CharacterDisplayResponse/WeaponDisplayResponse。技能参数、展示副标题及精炼插值保持各自语义，不强行统一。
 - 使用方直接引用包的公共子路径；已移除两端 25 个仅转发的文件。有本地扩展或语义别名的文件继续保留。data 的 SourceTaskCondition(s)、TaskStepReference、ChapterGroupIndex 属于生成器中间层，仍留在 data，不进入此包。
