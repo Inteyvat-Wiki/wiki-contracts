@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { OUTFIT_TYPES, isOutfitType, isOutfitItem, isOutfitPage } = require('@inteyvat-wiki/wiki-contracts/outfit');
 const { isContentCategory } = require('@inteyvat-wiki/wiki-contracts/registry');
-const { isWikiCategory, isDirectoryCategory } = require('@inteyvat-wiki/wiki-contracts/category');
+const { isWikiCategory } = require('@inteyvat-wiki/wiki-contracts/category');
 const { inline_link_text, parse_inline_links } = require('@inteyvat-wiki/wiki-contracts/inline_link');
 
 const item = { name: 'Outfit', type: 'character', description: '', story: null, sources: [],
@@ -14,7 +14,7 @@ const page = { id: 'character-outfit', name: item.name, type: item.type, descrip
 test('outfit is a closed independent category with normal inline links', () => {
     assert.deepEqual(OUTFIT_TYPES, ['character', 'weapon', 'glider']);
     assert(Object.isFrozen(OUTFIT_TYPES));
-    for (const guard of [isContentCategory, isWikiCategory, isDirectoryCategory]) assert(guard('outfit'));
+    for (const guard of [isContentCategory, isWikiCategory]) assert(guard('outfit'));
     assert.equal(inline_link_text('outfit', page.id), '[[iw:outfit/character-outfit?style=text]]');
     assert.deepEqual(parse_inline_links(inline_link_text('outfit', page.id)), [{ category: 'outfit', id: page.id, style: 'text' }]);
     for (const value of ['all', 'costume', 'COSTUME', 'future', {}, null]) assert(!isOutfitType(value));

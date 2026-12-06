@@ -1,8 +1,8 @@
-import type { PageDataTrait, WikiImage, DocumentSection, DocumentRelation, DocumentSource } from './common.js';
+import type { PageDataTrait, EntryImage, DocumentSection, DocumentRelation } from './common.js';
 
 import type { MiscType, TutorialCategory } from './category.js';
 import { isRecord, includesValue } from './guards.js';
-import { isWikiImage } from './common.js';
+import { isEntryImage } from './common.js';
 
 export { MISC_TYPES, TUTORIAL_CATEGORIES, is_misc_type } from './category.js';
 
@@ -12,13 +12,9 @@ export { is_misc_id } from './ids.js';
 
 export type MiscSection = DocumentSection;
 
-export type MiscImageSource = Omit<WikiImage, 'url'>;
-
-export type MiscImage = WikiImage;
+export type MiscImage = EntryImage;
 
 export type MiscRelation = Omit<DocumentRelation, 'count'>;
-
-export type MiscSource = DocumentSource;
 
 export const MESSAGE_KINDS = Object.freeze(['text', 'control', 'option', 'image', 'location', 'map'] as const);
 export type MessageKind = typeof MESSAGE_KINDS[number];
@@ -31,8 +27,8 @@ export type LoadingDungeonType = 'character_master' | 'ley_line_challenge' | 'tp
 export function isMessageKind(value: unknown): value is MessageKind { return includesValue(MESSAGE_KINDS, value); }
 export function isLoadingAction(value: unknown): value is LoadingAction { return includesValue(LOADING_ACTIONS, value); }
 
-export type MiscMessageNode = { id: string; kind: MessageKind; text: string; preview?: string; speaker?: string;
-    next: string[]; requires?: string; location?: string; image?: MiscImageSource & { url: string | null } };
+export type MiscMessageNode = { id: string; kind: MessageKind; text: string; speaker?: string;
+    next: string[]; requires?: string; location?: string; image?: Pick<EntryImage, 'url'> };
 
 export type MiscMessageThread = { initial: string[]; nodes: MiscMessageNode[] };
 
@@ -51,7 +47,7 @@ export type LoadingSituation = LoadingSituationBase & (
 /** Complete shape check for this small discriminated union; no referential or URL validation. */
 export function isLoadingSituation(value: unknown): value is LoadingSituation {
     if (!isRecord(value) || typeof value.id !== 'string' || !isLoadingAction(value.action)) return false;
-    if (value.image !== undefined && !isWikiImage(value.image)) return false;
+    if (value.image !== undefined && !isEntryImage(value.image)) return false;
     const namedList = (value: unknown): boolean => Array.isArray(value) && value.every(item =>
         isRecord(item) && typeof item.id === 'string' && typeof item.name === 'string');
     const fields = value.action === 'transport' ? ['areas', 'terrain']
@@ -79,12 +75,8 @@ export interface MiscItem {
     loading_situations?: LoadingSituation[];
     images: MiscImage[];
     relations: MiscRelation[];
-    source: MiscSource;
-    diagnostics?: string[];
 }
 
-export interface MiscPage extends PageDataTrait { type: MiscType; description: string; source_id?: string; tutorial_category?: TutorialCategory }
-
-export type MiscExport = { files: { id: string; data: MiscItem }[]; list: MiscPage[] };
+export interface MiscPage extends PageDataTrait { type: MiscType; description: string; tutorial_category?: TutorialCategory }
 
 import { MISC_TYPES, TUTORIAL_CATEGORIES, is_misc_type } from './category.js';

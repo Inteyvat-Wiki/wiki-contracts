@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const upload = require('@inteyvat-wiki/wiki-contracts/upload');
 const { CONTENT_CATEGORIES } = require('@inteyvat-wiki/wiki-contracts/registry');
-const { LOCALES } = require('@inteyvat-wiki/wiki-contracts/language');
+const { PUBLISHED_LANGUAGE_CODES } = require('@inteyvat-wiki/wiki-contracts/language');
 const { DEFAULT_UPLOAD_LIMITS: defaults, isUploadPath, isUploadManifest, getUploadManifestError, isUploadStatus, isUploadResult } = upload;
 const hash = 'a'.repeat(64);
 const required = ['common/menu.json', 'common/map/task_dependencies.json',
     ...CONTENT_CATEGORIES.map(category => `common/${category}/ids.json`),
-    ...LOCALES.flatMap(({ code }) => [...CONTENT_CATEGORIES.map(category => `${code}/${category}/pages.json`),
+    ...PUBLISHED_LANGUAGE_CODES.flatMap(code => [...CONTENT_CATEGORIES.map(category => `${code}/${category}/pages.json`),
         `${code}/map/catalogue.json`, `${code}/map/scenes.json`])];
 function manifest(extra = []) {
     const files = [...required, ...extra].sort().map(path => ({ path, size: 2, sha256: hash }));

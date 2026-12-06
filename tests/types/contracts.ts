@@ -4,7 +4,7 @@ import {
     type WikiId, type DirectoryId, type LanguageCode, type LocaleCode,
     type WikiCategory, type PageDataTrait, type TaskCondition, type WikiImage,
     type Task, type TaskBubble, type TaskTalk, type MiscItem, type MiscType,
-    type ArchiveItem, type MapList, type Mapback, type Maps,
+    type ArchiveItem, type MapSceneIndex,
     type CharacterExportDocument, type CharacterDisplayResponse,
     type WeaponExportDocument, type WeaponDisplayResponse,
     isUploadPath, isUploadManifest, isUploadStatus, isUploadResult, getUploadManifestError,
@@ -43,7 +43,8 @@ if (isWikiImage(unknown)) { const value: WikiImage = unknown; void value; }
 if (is_misc_type(unknown)) { const value: MiscType = unknown; void value; }
 
 type Assert<T extends true> = T;
-export type NoRawMisc = Assert<Extract<'id' | 'order' | 'show' | 'version' | 'layout', keyof MiscItem> extends never ? true : false>;
+export type NoRawMisc = Assert<Extract<'id' | 'order' | 'show' | 'version' | 'layout' | 'source', keyof MiscItem> extends never ? true : false>;
+export type NoArchiveSource = Assert<Extract<'source' | 'source_id', keyof ArchiveItem | keyof ArchiveItem['talks'][string]> extends never ? true : false>;
 export type NoRawRelation = Assert<'source_id' extends keyof MiscItem['relations'][number] ? false : true>;
 export type NoRawSkillParams = Assert<'params' extends keyof CharacterDisplayResponse['skills'][number] ? false : true>;
 export type NoRawRefinement = Assert<'values' extends keyof NonNullable<WeaponDisplayResponse['effect']> ? false : true>;
@@ -68,11 +69,10 @@ const unknownCategory: WikiCategory = 'mail_template';
 // @ts-expect-error Runtime and types intentionally exclude raw genshin-db intermediate types.
 import type { SourceTaskCondition } from '@inteyvat-wiki/wiki-contracts/task';
 
-const map: Mapback = { images: [{ name: null, image: 'map.png', coordinate: [{ x: 0, y: 0 }, { x: 1, y: 1 }], z_index: 0 }] };
-const mapList: MapList = {};
-const maps: Maps = {};
-const clear: TaskBubble = { type: 'speech_bubble', step: 1, event: 'finish', source: 'test', api: 'test', scope: 'quest', conditions: [], action: 'clear_task' };
+const sceneIndex: MapSceneIndex = { schema: 1, scenes: [] };
+const clear: TaskBubble = { type: 'speech_bubble', step: 1, event: 'finish', scope: 'quest', conditions: [], action: 'clear_task' };
 // @ts-expect-error Cleanup lifecycle records never carry display text.
 const invalidClear: TaskBubble = { ...clear, dialog: { content: '', role: 'text', next_dialogs: [] } };
-const source: MiscItem['source'] = { table: 'test', id: '18446744073709551615', hashes: ['4294967295'] };
-void [map, mapList, maps, clear, source];
+// @ts-expect-error Native call names are not part of published subtitle events.
+const invalidApi: TaskBubble = { ...clear, api: 'ClearSpeechBubbleTask' };
+void [sceneIndex, clear, invalidApi];

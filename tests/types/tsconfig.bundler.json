@@ -4,5 +4,5 @@
     "module": "ESNext",
     "moduleResolution": "Bundler"
   },
-  "include": ["contracts.ts", "boundaries.ts", "consumer.mts"]
+  "include": ["contracts.ts", "boundaries.ts", "content_layers.ts", "consumer.mts"]
 }

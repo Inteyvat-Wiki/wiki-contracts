@@ -1,4 +1,4 @@
-import type { PageDataTrait, WikiImage, DocumentSection, DocumentSource, DocumentRelation } from './common.js';
+import type { PageDataTrait, EntryImage, DocumentSection, DocumentRelation } from './common.js';
 
 import type { TaskTalk } from './task.js';
 import type { ArchiveCategory } from './category.js';
@@ -22,11 +22,11 @@ export type ArchiveClassification = {
     order?: number;
 };
 
-export type ArchiveImage = WikiImage;
+export type ArchiveImage = EntryImage;
 
 export type ArchiveRelation = DocumentRelation;
 
-export type ArchiveTalk = TaskTalk & { source_id: number; title: string };
+export type ArchiveTalk = TaskTalk & { title: string };
 
 export type ArchiveItem<C extends ArchiveCategory = ArchiveCategory> = {
     name: string;
@@ -40,16 +40,11 @@ export type ArchiveItem<C extends ArchiveCategory = ArchiveCategory> = {
     relations: ArchiveRelation[];
     talks: Record<string, ArchiveTalk>;
     entry_talks: number[];
-    source: DocumentSource;
-    diagnostics?: string[];
 };
 
 export interface ArchivePage<C extends ArchiveCategory = ArchiveCategory> extends PageDataTrait {
-    source_id?: string;
     type: ArchiveType<C>; description: string; classifications?: ArchiveClassification[];
     card_type?: ArchiveItem['card_type']; tags?: ArchiveItem['tags'];
 }
-
-export type ArchiveExport<C extends ArchiveCategory = ArchiveCategory> = { files: { id: string; data: ArchiveItem<C> }[]; list: ArchivePage<C>[] };
 
 import { ARCHIVE_CATEGORIES, is_archive_category } from './category.js';

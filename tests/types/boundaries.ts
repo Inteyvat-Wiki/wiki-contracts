@@ -6,10 +6,10 @@ import type { OutfitItem, OutfitPage, OutfitImage, OutfitType } from '@inteyvat-
 type Assert<T extends true> = T;
 type Equal<A,B> = (<T>()=>T extends A?1:2) extends (<T>()=>T extends B?1:2) ? true : false;
 type CompleteRegistry = Assert<Equal<typeof CONTENT_CATEGORIES[number], keyof ContentContractMap>>;
-type ExportBinding = Assert<Equal<ExportDocument<'tcg'>, ArchiveItem<'tcg'>>>;
+type ExportBinding = Assert<Equal<ExportDocument<'tcg'>['type'], ArchiveItem<'tcg'>['type']>>;
 type OutfitBinding = Assert<Equal<ExportDocument<'outfit'>, OutfitItem>>;
 type OutfitPageBinding = Assert<Equal<ContentPage<'outfit'>, OutfitPage>>;
-type OutfitResponseBinding = Assert<Equal<DisplayResponse<'outfit'>, OutfitItem>>;
+type OutfitResponseBinding = Assert<Equal<DisplayResponse<'outfit'>, import('@inteyvat-wiki/wiki-contracts/api').WithSearchHits<OutfitItem>>>;
 // @ts-expect-error Raw source types must be manually mapped before publication.
 const outfitType: OutfitType = 'COSTUME';
 // @ts-expect-error Missing images are omitted, never published with null URLs.

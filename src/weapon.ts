@@ -50,6 +50,7 @@ export function isWeaponPage(value: unknown): value is WeaponPage {
 }
 
 /** Server-rendered response: refinement values are already interpolated. */
-export type WeaponDisplayResponse = Omit<WeaponExportDocument, 'effect'> & {
-    effect: Omit<NonNullable<WeaponExportDocument['effect']>, 'values'> | null;
+export type WeaponDisplayResponse = Pick<WeaponExportDocument,
+    'name' | 'icon' | 'awaken_icon' | 'type' | 'star' | 'stats' | 'description' | 'story' | 'refine_material'> & {
+    effect: Pick<NonNullable<WeaponExportDocument['effect']>, 'name' | 'description'> | null;
 };

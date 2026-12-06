@@ -119,10 +119,10 @@ test('mapping fails closed on malformed own tags and never invokes accessors', (
         Object.defineProperty({}, '$t', { get: assert.fail }),
     ]) {
         assert.throws(() => mapExportMessages(bad, assert.fail), /Malformed export message/);
-        assert.throws(() => mapExportMessages({ list: [bad] }, assert.fail), /Malformed export message/);
+        assert.throws(() => mapExportMessages({ 'a/b~': [bad] }, assert.fail), { message: 'Malformed export message at /a~1b~0/0' });
     }
     const getter = Object.defineProperty({}, 'text', { enumerable: true, get: assert.fail });
-    assert.throws(() => mapExportMessages(getter, assert.fail), /own JSON data field/);
+    assert.throws(() => mapExportMessages(getter, assert.fail), { message: 'Expected an own JSON data field at /text' });
     const err = new Error('resolver failed');
     assert.throws(() => mapExportMessages(message('x'), () => { throw err; }), e => e === err);
     assert.throws(() => mapExportMessages(message('x'), () => null), TypeError);

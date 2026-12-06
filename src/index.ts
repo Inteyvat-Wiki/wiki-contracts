@@ -22,6 +22,7 @@ export * from './quest_item.js';
 export * from './readable.js';
 
 export * from './task.js';
+export * from './condition.js';
 
 export * from './chapter_group.js';
 

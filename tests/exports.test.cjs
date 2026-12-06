@@ -37,7 +37,7 @@ test('native ESM and CJS compiled from the same TS sources have identical behavi
     const cjs = require('@inteyvat-wiki/wiki-contracts');
     const esm = await import('@inteyvat-wiki/wiki-contracts');
     for (const value of [null, undefined, {}, [], 0, '', '../x', 'constructor', 'map', 'tcg', 'en', 'zh_hans', 'quest-v1.x', 'tutorial-a', 'mail_template-a']) {
-        for (const guard of ['isWikiId', 'isDirectoryId', 'is_misc_id', 'is_inline_link_id', 'isLanguageCode', 'isLocaleCode', 'isWikiCategory', 'isDirectoryCategory', 'is_archive_category', 'is_misc_type', 'is_inline_link_category', 'isWikiImage', 'isPageDataTrait', 'isTaskCondition', 'isTaskConditionToken']) {
+        for (const guard of ['isWikiId', 'isDirectoryId', 'is_misc_id', 'is_inline_link_id', 'isLanguageCode', 'isLocaleCode', 'isWikiCategory', 'is_archive_category', 'is_misc_type', 'is_inline_link_category', 'isWikiImage', 'isPageDataTrait', 'isTaskCondition', 'isTaskConditionToken']) {
             assert.equal(cjs[guard](value), esm[guard](value), guard);
         }
     }

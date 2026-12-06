@@ -1,6 +1,6 @@
 import type { InlineLinkCategory } from './category.js';
 
-export { INLINE_LINK_CATEGORIES, is_inline_link_category } from './category.js';
+export { INLINE_LINK_FOLDERS, is_inline_link_category } from './category.js';
 export type { InlineLinkCategory } from './category.js';
 export { is_inline_link_id } from './ids.js';
 
@@ -53,15 +53,6 @@ export function is_map_place_id(id: unknown): id is string {
 export function inline_map_place_link_text(id: string): string | null {
     return is_map_place_id(id) ? `[[iw:map-place/${id}]]` : null;
 }
-export function map_place_path(id: string): string | null {
-    return is_map_place_id(id) ? `/map?place=${id}` : null;
-}
-
-export function map_location_path(location: MapLinkLocation): string | null {
-    return is_map_link_location(location)
-        ? `/map?scene=${encodeURIComponent(location.scene)}&x=${encodeURIComponent(location.x)}&z=${encodeURIComponent(location.z)}` : null;
-}
-
 function parse_map_token(raw: string): InlineMapLinkToken | null {
     const fields = /^\[\[iw:map\/([a-zA-Z0-9_.-]+)\?([^\]\r\n]+)\]\]$/.exec(raw);
     if (!fields) return null;

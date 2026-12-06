@@ -56,9 +56,11 @@ export function message(key: string, params?: Record<string, string | number>): 
 
 type Frame = { input: object; keys: string[]; index: number; changes?: Map<string, unknown> };
 
-function field(input: object, key: string): unknown {
+function field(input: object, key: string, location?: () => string): unknown {
     const property = Object.getOwnPropertyDescriptor(input, key);
-    if (!property || !Object.hasOwn(property, 'value')) throw new TypeError('Expected an own JSON data field');
+    if (!property || !Object.hasOwn(property, 'value')) {
+        throw new TypeError('Expected an own JSON data field' + (location ? ' at ' + location() : ''));
+    }
     return property.value;
 }
 
@@ -83,15 +85,21 @@ export function mapExportMessages(value: unknown, resolve: (ref: ExportMessage) 
     const stack: Frame[] = [];
     const active = new WeakSet<object>();
 
+    // Compute a JSON Pointer only on failure, not for every field of a valid document.
+    function location(): string {
+        return stack.length ? '/' + stack.map(({ keys, index }) =>
+            keys[index - 1].replace(/~/g, '~0').replace(/\//g, '~1')).join('/') : '<root>';
+    }
+
     function visit(input: unknown): unknown {
         if (input === null || typeof input !== 'object') return input;
         if (Object.hasOwn(input, '$t')) {
-            if (!isExportMessage(input)) throw new TypeError('Malformed export message');
+            if (!isExportMessage(input)) throw new TypeError(`Malformed export message at ${location()}`);
             const text = resolve(input);
-            if (typeof text !== 'string') throw new TypeError('Expected export message resolver to return a string');
+            if (typeof text !== 'string') throw new TypeError(`Expected export message resolver to return a string at ${location()}`);
             return text;
         }
-        if (active.has(input)) throw new TypeError('Expected an acyclic JSON tree');
+        if (active.has(input)) throw new TypeError(`Expected an acyclic JSON tree at ${location()}`);
         active.add(input);
         stack.push({ input, keys: Object.keys(input), index: 0 });
         return input;
@@ -105,7 +113,7 @@ export function mapExportMessages(value: unknown, resolve: (ref: ExportMessage) 
     while (stack.length) {
         const frame = stack[stack.length - 1];
         if (frame.index < frame.keys.length) {
-            const before = field(frame.input, frame.keys[frame.index++]);
+            const before = field(frame.input, frame.keys[frame.index++], location);
             const after = visit(before);
             if (!Object.is(before, after)) changed(frame, after);
         } else {

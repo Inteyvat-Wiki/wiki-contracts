@@ -1,4 +1,5 @@
-import { isTaskCondition, type TaskConditionToken, type TaskStepCondition } from './task.js';
+import { isConditionExpression, isDisplayCondition, isInputCondition, selectedConditions,
+    type ConditionExpression, type DisplayCondition, type InputCondition, type StepCondition } from './condition.js';
 import { is_map_place_id } from './inline_link.js';
 import { includesValue } from './guards.js';
 
@@ -41,61 +42,6 @@ export function isMapTaskDependencies(value: unknown): value is MapTaskDependenc
     }
     return visited === nodes.size;
 }
-
-export type Mapback = {
-    coordinate?: [{ x: number, y: number }, { x: number, y: number }];
-    images: {
-        name: string | null;
-        image: string;
-        coordinate: [{ x: number, y: number }, { x: number, y: number }];
-        z_index: number;
-        opacity?: number;
-        shown_condition?: string;
-    }[];
-};
-
-export type Maplayer = {
-    name: string | null;
-    region: string;
-    layers: {
-        name: string;
-        name_old: string | null;
-        floor: number;
-        images: {
-            image: string;
-            coordinate: [{ x: number, y: number }, { x: number, y: number }];
-            z_index: number;
-            opacity?: number;
-            shown_condition?: string;
-        }[];
-    }[];
-};
-
-export type MapList = {
-    [region: string]: {
-        [name: string]: {
-            coordinate: { x: number, y: number };
-            layers: {
-                name: string;
-                name_old: string | null;
-                floor: number;
-            }[];
-        };
-    };
-};
-
-export type Maps = {
-    [region: string]: string[];
-}
-
-export type MapConditions = {
-    [name: string]: {
-        [name: string]: {
-            description: string | null;
-            default?: boolean;
-        };
-    };
-};
 
 /** Display categories explicitly mapped by wiki-data; these are not game enum values. */
 export const MAP_CATALOGUE_KINDS = ['scene', 'world-area', 'map-area', 'layer-group', 'floor', 'layer',
@@ -169,26 +115,13 @@ export function isMapCatalogue(value: unknown): value is MapCatalogue {
 }
 
 export type MapCoordinate = { x: number; y: number };
-export type MapPredicate = { op: 'constant'; value: boolean }
-    | { op: 'selected'; key: string; values: string[] }
-    | { op: 'all' | 'any'; args: MapPredicate[] }
-    | { op: 'unknown'; reason: string };
-export type MapTruth = boolean | 'unknown';
-export function evaluateMapPredicate(predicate: MapPredicate | undefined, state: Record<string, string>): MapTruth {
-    if (!predicate) return true;
-    switch (predicate.op) {
-        case 'constant': return predicate.value;
-        case 'unknown': return 'unknown';
-        case 'selected': return Object.prototype.hasOwnProperty.call(state, predicate.key) ? predicate.values.includes(state[predicate.key]!) : 'unknown';
-        case 'all': { const results = predicate.args.map(arg => evaluateMapPredicate(arg, state)); return results.includes(false) ? false : results.includes('unknown') ? 'unknown' : true; }
-        case 'any': { const results = predicate.args.map(arg => evaluateMapPredicate(arg, state)); return results.includes(true) ? true : results.includes('unknown') ? 'unknown' : false; }
-    }
-}
+/** Map drawing consumes selected/derived state; input operands belong to its rules. */
+export type MapDisplayCondition = ConditionExpression<DisplayCondition>;
 export interface MapStateChoice { id: string; label: string; description?: string; options: Array<{ id: string; label: string; description?: string }>; default?: string; evidence: 'manual-reference' | 'source' | 'preview';
     /** Derive fulfilled/unfulfilled from the same task controls used by image writes. */
-    taskCondition?: TaskStepCondition }
+    taskCondition?: StepCondition }
 export interface MapOverlay { id: string; image: string; label: string; bounds: [MapCoordinate, MapCoordinate]; zIndex: number;
-    kind: 'base' | 'cover' | 'layer' | 'boundary'; layerId?: string; condition?: MapPredicate; opacity?: number; blend?: 'normal' | 'additive';
+    kind: 'base' | 'cover' | 'layer' | 'boundary'; layerId?: string; condition?: MapDisplayCondition; opacity?: number; blend?: 'normal' | 'additive';
     /** Image top-left, top-right, bottom-right, bottom-left in display coordinates. */
     corners?: [MapCoordinate, MapCoordinate, MapCoordinate, MapCoordinate];
     /** Fraction of image width/height occupied by each fading edge. */
@@ -202,18 +135,18 @@ export interface MapMarker { id: string; label: string; description: string; pos
     minZoom?: number;
     /** Detail image and destination route for a cross-scene entry. */
     image?: string; destination?: string;
-    kind: 'point' | 'teleport' | 'statue' | 'viewpoint' | 'domain' | 'place' | 'npc' | 'label' | 'cross-scene-entry'; layerId?: string; condition?: MapPredicate; recordId?: string; labelVariants?: MapLabelVariant[] }
+    kind: 'point' | 'teleport' | 'statue' | 'viewpoint' | 'domain' | 'place' | 'npc' | 'label' | 'cross-scene-entry'; layerId?: string; condition?: MapDisplayCondition; recordId?: string; labelVariants?: MapLabelVariant[] }
 export interface MapMesh { vertices: MapCoordinate[]; triangles: Array<[number,number,number]>; /** Image coordinates with the PNG's top row at v=0. */ uv: Array<[number,number]>; texture: string; color: [number,number,number]; opacity: number; blend: 'normal' | 'additive'; zIndex: number }
-export interface MapRegion { id: string; label: string; rings: MapCoordinate[][]; kind: 'region' | 'playable-boundary' | 'layer-extent'; condition?: MapPredicate; evidence: 'native' | 'manual-reference'; extent?: 'inside' | 'outside'; layerId?: string; description?: string; circles?: Array<{ center: MapCoordinate; radius: number }>; mesh?: MapMesh }
+export interface MapRegion { id: string; label: string; rings: MapCoordinate[][]; kind: 'region' | 'playable-boundary' | 'layer-extent'; condition?: MapDisplayCondition; evidence: 'native' | 'manual-reference'; extent?: 'inside' | 'outside'; layerId?: string; description?: string; circles?: Array<{ center: MapCoordinate; radius: number }>; mesh?: MapMesh }
 /** Independent parts of an area's footprint, not holes. Heights are optional metadata. */
 export interface MapAreaPolygon { points: MapCoordinate[]; minimumHeight?: number; maximumHeight?: number }
 /** Original plain text, rendered as text. A missing footprint remains an empty list. */
 /** The names and step identity are sourced; only the transition on completion may be inferred. */
-export interface MapLabelVariant { label: string; condition: MapPredicate; completionEvidence?: 'inferred' }
+export interface MapLabelVariant { label: string; condition: MapDisplayCondition; completionEvidence?: 'inferred' }
 export interface MapArea { id: string; recordId: string; label: string; description: string; level: 1 | 2; parentId?: string; polygons: MapAreaPolygon[]; labelVariants?: MapLabelVariant[] }
-export interface MapLayerChoice { id: string; label: string; groupId: string; groupLabel?: string; order: number; oldLabel?: string; condition?: MapPredicate; labelVariants?: MapLabelVariant[] }
+export interface MapLayerChoice { id: string; label: string; groupId: string; groupLabel?: string; order: number; condition?: MapDisplayCondition; labelVariants?: MapLabelVariant[] }
 /** Converted selectors and ordered state writes; no original game fields. */
-export interface MapMaskRule { id: string; kind: 'selector' | 'event' | 'requirement'; label: string; when: TaskConditionToken[]; effect: string; recordId?: string;
+export interface MapMaskRule { id: string; kind: 'selector' | 'event' | 'requirement'; label: string; when: ConditionExpression<InputCondition>; effect: string; recordId?: string;
     /** Verified image selection for a preview, not proof of parent activation or persistent game state. */
     previewOption?: string;
     /** Position within this step's action list, independent of the step/page ID. */
@@ -230,14 +163,10 @@ export interface MapScene { schema: 1; id: string; label: string; bounds: [MapCo
 export interface MapSceneIndex { schema: 1; scenes: Array<{ id: string; label: string; placeIds?: string[]; counts: { overlays: number; markers: number; regions: number; areas?: number; layers: number } }> }
 function coordinate(value: unknown): value is MapCoordinate { return object(value) && keys(value, ['x', 'y']) && Number.isFinite(value.x) && Number.isFinite(value.y); }
 function bounds(value: unknown): boolean { return Array.isArray(value) && value.length === 2 && value.every(coordinate); }
-export function isMapPredicate(value: unknown, depth = 0): value is MapPredicate {
-    if (depth > 24 || !object(value)) return false;
-    if (value.op === 'constant') return keys(value, ['op', 'value']) && typeof value.value === 'boolean';
-    if (value.op === 'unknown') return keys(value, ['op', 'reason']) && typeof value.reason === 'string';
-    if (value.op === 'selected') return keys(value, ['op', 'key', 'values']) && identifier(value.key) && Array.isArray(value.values) && value.values.length > 0 && value.values.every(identifier);
-    return includesValue(['all', 'any'], value.op) && keys(value, ['op', 'args']) && Array.isArray(value.args) && value.args.length > 0 && value.args.every(arg => isMapPredicate(arg, depth + 1));
+export function isMapDisplayCondition(value: unknown): value is MapDisplayCondition {
+    return isConditionExpression(value, isDisplayCondition) && value.length > 0;
 }
-function condition(value: Record<string, unknown>): boolean { return value.condition === undefined || isMapPredicate(value.condition); }
+function condition(value: Record<string, unknown>): boolean { return value.condition === undefined || isMapDisplayCondition(value.condition); }
 function evidence(value: unknown): boolean { return value === 'native' || value === 'manual-reference'; }
 function overlay(value: unknown): boolean {
     if (!object(value) || !keys(value, ['id', 'image', 'label', 'bounds', 'zIndex', 'kind', 'evidence'], ['layerId', 'condition', 'opacity', 'corners', 'edgeFade','conditionEvidence','blend'])) return false;
@@ -253,7 +182,7 @@ function overlay(value: unknown): boolean {
 }
 function labelVariants(value: unknown): boolean {
     return value === undefined || Array.isArray(value) && value.every(v => object(v) && keys(v, ['label','condition'], ['completionEvidence'])
-        && typeof v.label === 'string' && isMapPredicate(v.condition) && (v.completionEvidence === undefined || v.completionEvidence === 'inferred'));
+        && typeof v.label === 'string' && isMapDisplayCondition(v.condition) && (v.completionEvidence === undefined || v.completionEvidence === 'inferred'));
 }
 function marker(value: unknown): boolean {
     return object(value) && keys(value, ['id','label','description','position','kind'], ['layerId','condition','recordId','labelVariants','labelMinZoom','minZoom','icon','image','destination']) && identifier(value.id)
@@ -296,9 +225,9 @@ function mesh(value: unknown): value is MapMesh {
         && typeof value.opacity==='number' && Number.isFinite(value.opacity) && value.opacity>=0 && value.opacity<=1 && includesValue(['normal','additive'], value.blend);
 }
 function layerChoice(value: unknown): boolean {
-    return object(value) && keys(value, ['id','label','groupId','order'], ['oldLabel','condition','labelVariants','groupLabel']) && identifier(value.id) && typeof value.label === 'string' && identifier(value.groupId)
+    return object(value) && keys(value, ['id','label','groupId','order'], ['condition','labelVariants','groupLabel']) && identifier(value.id) && typeof value.label === 'string' && identifier(value.groupId)
         && (value.groupLabel === undefined || typeof value.groupLabel === 'string')
-        && Number.isFinite(value.order) && (value.oldLabel === undefined || typeof value.oldLabel === 'string') && condition(value)
+        && Number.isFinite(value.order) && condition(value)
         && labelVariants(value.labelVariants);
 }
 function stateChoice(value: unknown): boolean {
@@ -306,26 +235,10 @@ function stateChoice(value: unknown): boolean {
         && (value.evidence === 'source' || value.evidence === 'manual-reference' || value.evidence === 'preview') && (value.description === undefined || typeof value.description === 'string')
         && Array.isArray(value.options) && value.options.length > 0 && value.options.every(option => object(option) && keys(option, ['id','label'], ['description']) && identifier(option.id) && typeof option.label === 'string' && (option.description === undefined || typeof option.description === 'string'))
         && new Set(value.options.map(option => option.id)).size === value.options.length && (value.default === undefined || value.options.some(option => option.id === value.default))
-        && (value.taskCondition === undefined || maskExpression([value.taskCondition]) && object(value.taskCondition)
+        && (value.taskCondition === undefined || isInputCondition(value.taskCondition)
             && value.taskCondition.type === 'step' && typeof value.taskCondition.task === 'string' && value.taskCondition.state === 'finished'
             && value.options.length === 2 && value.options.some(option => option.id === 'fulfilled') && value.options.some(option => option.id === 'unfulfilled')
             && value.default === undefined && value.evidence === 'source');
-}
-function maskExpression(value: unknown): value is TaskConditionToken[] {
-    if (!Array.isArray(value)) return false;
-    let depth = 0;
-    for (const token of value) {
-        if (typeof token === 'string') {
-            if (token === 'not') { if (depth < 1) return false; }
-            else if (token === 'and' || token === 'or') { if (depth < 2) return false; depth--; }
-            else return false;
-        } else {
-            if (!isTaskCondition(token) || !keys(token as unknown as Record<string, unknown>, ['id','title','subtitle','type', ...(token.type === 'step' ? ['task','step'] : ['value'])], token.type === 'step' ? ['state'] : token.type === 'number' ? ['comparison'] : [])) return false;
-            if (token.type === 'number' && !token.comparison) return false;
-            depth++;
-        }
-    }
-    return value.length === 0 || depth === 1;
 }
 function maskConditions(value: unknown): value is MapMaskConditions {
     return object(value) && keys(value, ['id','label','overlayIds','previewKey','rules','issues'], ['replay']) && identifier(value.id) && typeof value.label === 'string' && identifier(value.previewKey)
@@ -334,12 +247,13 @@ function maskConditions(value: unknown): value is MapMaskConditions {
         && (value.replay === undefined || object(value.replay) && keys(value.replay, ['initialVisible','visibleOption','evidence'])
             && (value.replay.initialVisible === null || typeof value.replay.initialVisible === 'boolean') && identifier(value.replay.visibleOption) && value.replay.visibleOption !== 'hidden' && value.replay.evidence === 'inferred')
         && Array.isArray(value.rules) && value.rules.every(rule => object(rule) && keys(rule, ['id','kind','label','when','effect'], ['recordId','previewOption','write'])
-            && identifier(rule.id) && includesValue(['selector','event','requirement'], rule.kind) && typeof rule.label === 'string' && maskExpression(rule.when)
+            && identifier(rule.id) && includesValue(['selector','event','requirement'], rule.kind) && typeof rule.label === 'string'
+            && isConditionExpression(rule.when, isInputCondition)
             && typeof rule.effect === 'string' && (rule.recordId === undefined || identifier(rule.recordId))
             && (rule.previewOption === undefined || rule.kind === 'selector' && (rule.when as unknown[]).length > 0 && identifier(rule.previewOption))
             && (rule.write === undefined || value.replay !== undefined && rule.kind === 'event' && object(rule.write)
                 && keys(rule.write, ['visible','order']) && typeof rule.write.visible === 'boolean' && Number.isSafeInteger(rule.write.order) && (rule.write.order as number) >= 0
-                && (rule.when as TaskConditionToken[]).length === 1 && typeof rule.when[0] !== 'string' && rule.when[0].type === 'step'
+                && rule.when.length === 1 && typeof rule.when[0] !== 'string' && rule.when[0]?.type === 'step'
                 && typeof rule.when[0].task === 'string' && includesValue(['finished','failed'], rule.when[0].state)))
         && new Set(value.rules.map(rule => rule.id)).size === value.rules.length;
 }
@@ -395,12 +309,15 @@ export function isMapScene(value: unknown): value is MapScene {
         if (assigned.size !== expected.size || assignedNames.size !== names.size) return false;
     }
     const layers = new Set((value.layers as MapLayerChoice[]).map(layer => layer.id));
-    const valid = (p: MapPredicate | undefined): boolean => !p || p.op === 'unknown' || p.op === 'constant' || (p.op === 'selected' ? !!states.get(p.key) && p.values.every(value => states.get(p.key)!.has(value)) : p.args.every(valid));
+    const valid = (expression: MapDisplayCondition | undefined): boolean => selectedConditions(expression).every(({key, values}) =>
+        values.every(value => states.get(key)?.has(value)));
     return [...value.overlays as MapOverlay[], ...value.markers as MapMarker[], ...value.regions as MapRegion[]].every(item => !item.layerId || layers.has(item.layerId))
         && [...value.overlays as MapOverlay[], ...value.markers as MapMarker[], ...value.regions as MapRegion[], ...value.layers as MapLayerChoice[]].every(item => valid(item.condition))
-        && [...value.layers as MapLayerChoice[], ...value.markers as MapMarker[], ...(value.areas as MapArea[] | undefined || [])].every(layer => (layer.labelVariants || []).every(({condition, completionEvidence}) =>
-            valid(condition) && (!completionEvidence || condition.op === 'selected' && taskChoices.has(condition.key)
-                && condition.values.length === 1 && condition.values[0] === 'fulfilled')));
+        && [...value.layers as MapLayerChoice[], ...value.markers as MapMarker[], ...(value.areas as MapArea[] | undefined || [])].every(layer => (layer.labelVariants || []).every(({condition, completionEvidence}) => {
+            const [selected] = selectedConditions(condition);
+            return valid(condition) && (!completionEvidence || condition.length === 1 && selected !== undefined
+                && taskChoices.has(selected.key) && selected.values.length === 1 && selected.values[0] === 'fulfilled');
+        }));
 }
 export function isMapSceneIndex(value: unknown): value is MapSceneIndex {
     const places = new Set<string>();

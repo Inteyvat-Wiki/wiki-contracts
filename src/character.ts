@@ -1,8 +1,9 @@
 import type { ElementType, WeaponType, PageDataTrait } from "./common.js";
 import { isElementType, isWeaponType, isPageDataTrait } from './common.js';
-import { shape, arrayOf, recordOf, nullable, oneOf, stringValue, finiteNumber } from './guards.js';
+import { shape, arrayOf, recordOf, nullable, oneOf, stringValue, finiteNumber, type Guard } from './guards.js';
+import { isExportMessage, type ExportText } from './export_message.js';
 
-export type CharacterExportDocument = {
+type CharacterDocument<Heading> = {
     name: string,
     icon: string,
     splash: string,
@@ -10,7 +11,7 @@ export type CharacterExportDocument = {
     weapon: WeaponType,
     star: 4 | 5,
     info: {
-        title: string,
+        title: Heading,
         description: string,
     }[],
     stats: {
@@ -78,10 +79,12 @@ export interface CharacterPage extends PageDataTrait {
 export type CharacterPages = CharacterPage[];
 
 const statRows = arrayOf(recordOf(stringValue, key => /^(?:0|[1-9]\d*)$/.test(key)));
-const textSection = shape<CharacterExportDocument['stories'][number]>({title: stringValue, content: stringValue, tips: arrayOf(stringValue)});
-export const isCharacterExportDocument = shape<CharacterExportDocument>({
+export type CharacterExportDocument = CharacterDocument<ExportText>;
+export type LocalizedCharacterDocument = CharacterDocument<string>;
+const textSection = shape<LocalizedCharacterDocument['stories'][number]>({title: stringValue, content: stringValue, tips: arrayOf(stringValue)});
+const characterGuard = <Heading>(heading: Guard<Heading>) => shape<CharacterDocument<Heading>>({
     name: stringValue, icon: stringValue, splash: stringValue, element: isElementType, weapon: isWeaponType, star: oneOf([4, 5]),
-    info: arrayOf(shape({title: stringValue, description: stringValue})),
+    info: arrayOf(shape({title: heading, description: stringValue})),
     stats: shape({hp: statRows, atk: statRows, def: statRows, substats: arrayOf(shape({name: stringValue, value: arrayOf(stringValue)}))}),
     skills: arrayOf(shape({id: finiteNumber, sub_ids: nullable(arrayOf(finiteNumber)), title: stringValue, icon: stringValue,
         description: stringValue, details: nullable(arrayOf(stringValue)), params: nullable(recordOf(arrayOf(finiteNumber)))})),
@@ -94,13 +97,18 @@ export const isCharacterExportDocument = shape<CharacterExportDocument>({
     images: arrayOf(shape({title: stringValue, image: stringValue, description: nullable(stringValue)})),
 });
 
+export const isLocalizedCharacterDocument = characterGuard(stringValue);
+export const isCharacterExportDocument = characterGuard((v): v is ExportText => stringValue(v) || isExportMessage(v));
+
 export function isCharacterPage(value: unknown): value is CharacterPage {
     return isPageDataTrait(value) && typeof value.icon === 'string' && (value.star === 4 || value.star === 5)
         && 'element' in value && isElementType(value.element) && 'weapon' in value && isWeaponType(value.weapon);
 }
 
 /** Server-rendered response: presentation IDs, subtitles and resolved skill details. */
-export type CharacterDisplayResponse = Omit<CharacterExportDocument, 'skills' | 'talents' | 'constellations'> & {
+export type CharacterDisplayResponse = Pick<LocalizedCharacterDocument,
+    'name' | 'icon' | 'splash' | 'element' | 'weapon' | 'star' | 'info' | 'stats' |
+    'link_description' | 'stories' | 'voiceovers' | 'images'> & {
     skills: {
         id: number | null,
         title: string,

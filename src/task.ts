@@ -1,4 +1,7 @@
 import type { PageDataTrait } from "./common.js";
+import { isConditionExpression, isConditionOperator, isInputCondition, type BooleanCondition,
+    type ConditionComparison, type ConditionControl, type ConditionStepState, type ConditionToken,
+    type InputCondition, type NumberCondition, type StepCondition } from './condition.js';
 
 // ---- 任务索引与列表 ----
 
@@ -20,37 +23,14 @@ export type TaskPages = TaskPage[];
 // step 条件的 task 为 null 表示本任务内部步骤，否则为外部任务 id。
 // 数值/布尔条件由各类 QUEST_COND_* 原始条件映射而来，见 src/utils/task_condition.ts。
 
-export type TaskState = 'unstarted' | 'ongoing' | 'finished' | 'failed';
-
-export type TaskComparison = 'equal' | 'not_equal' | 'greater' | 'greater_equal' | 'less' | 'less_equal';
-
-export type TaskConditionBase = {
-    id: string,
-    title: string,
-    subtitle: string,
-};
-
-export type TaskStepCondition = TaskConditionBase & {
-    type: 'step',
-    task: string | null,
-    step: number,
-    state?: TaskState,
-};
-
-export type TaskNumberCondition = TaskConditionBase & {
-    type: 'number',
-    value: number,
-    comparison: TaskComparison,
-};
-
-export type TaskBooleanCondition = TaskConditionBase & {
-    type: 'boolean',
-    value: boolean,
-};
-
-export type TaskCondition = TaskStepCondition | TaskNumberCondition | TaskBooleanCondition;
-
-export type TaskConditionToken = TaskCondition | 'and' | 'or' | 'not';
+export type TaskState = ConditionStepState;
+export type TaskComparison = ConditionComparison;
+export type TaskConditionBase = ConditionControl;
+export type TaskStepCondition = StepCondition;
+export type TaskNumberCondition = NumberCondition;
+export type TaskBooleanCondition = BooleanCondition;
+export type TaskCondition = InputCondition;
+export type TaskConditionToken = ConditionToken<TaskCondition>;
 
 export type TaskFinishConditionToken = TaskConditionToken | { type: 'talk', talk: number };
 
@@ -88,7 +68,6 @@ export type TaskItemOperation = {
     choices?: { id: number, name?: string, icon?: string, page?: TaskItemPage }[],
     count?: number,
     giving_id?: number,
-    reward_id?: number,
     remove?: boolean,
     conditions?: TaskConditionToken[],
     branches?: TaskDialogBranch[],
@@ -103,13 +82,12 @@ export type TaskDialog = {
     speaker_subtitle?: string,
     next_dialogs: TaskDialogNext[],
     operations?: TaskOperation[],
-    actions?: { type: string, timing: 'before' | 'while' | 'after', source: string }[],
+    actions?: { type: string, timing: 'before' | 'while' | 'after' }[],
 };
 
 export type TaskTriggerPoint = {
     map_link?: string,
     scene_id: number,
-    point_id?: number,
     position: [number, number, number],
 };
 
@@ -155,7 +133,6 @@ export type TaskNarration = {
     type: 'narration',
     step: number,
     event: 'start' | 'finish' | 'failed',
-    source: string,
     delay?: number,
     after?: string,
     conditions: TaskConditionToken[],
@@ -166,60 +143,28 @@ export type TaskBubbleBase = {
     type: 'speech_bubble',
     step: number,
     event: 'start' | 'finish' | 'failed',
-    source: string,
-    api: string,
     scope: 'quest' | 'npc',
     delay?: number,
     delay_unknown?: true,
     after?: string,
-    after_source?: string,
-    callbacks?: { source: string, method: string, argument: number, kind?: 'delay' | 'safe_call' | 'narration_finish' }[],
     conditions: TaskConditionToken[],
 };
 
-// A cleanup event cannot accidentally carry text, and a display event must have its NPC and text.
+// A cleanup event cannot accidentally carry display text.
 export type TaskBubble = TaskBubbleBase & ({
     action: 'create' | 'trigger',
-    npc_id: number,
-    dialog_id: number,
     dialog: TaskDialog,
-    dialog_speaker?: { id?: string, type: string },
-    text_sources: string[],
-    // Unknown native timing/repeat/distance arguments remain positional evidence.
-    parameters?: (number | boolean | string | null | { reference: string } | { unknown: true })[],
 } | {
     action: 'clear_task',
     scope: 'quest',
-    npc_id?: never, dialog_id?: never, dialog?: never, parameters?: never,
+    dialog?: never,
 } | {
     action: 'clear_npc',
-    npc_id: number,
-    dialog_id?: never, dialog?: never, parameters?: never,
+    dialog?: never,
 });
-
-export type TaskExport = {
-    files: {
-        id: string,
-        task: Task,
-    }[],
-    list: TaskPages,
-};
 
 export type TaskValueCondition = TaskNumberCondition | TaskBooleanCondition;
 
-export function isTaskCondition(value: unknown): value is TaskCondition {
-    if (!isRecord(value)
-        || typeof value.id !== 'string' || typeof value.title !== 'string' || typeof value.subtitle !== 'string') return false;
-    switch (value.type) {
-        case 'step': return (value.task === null || typeof value.task === 'string') && Number.isFinite(value.step)
-            && (value.state === undefined || includesValue(['unstarted', 'ongoing', 'finished', 'failed'], value.state));
-        case 'number': return Number.isFinite(value.value)
-            && includesValue(['equal', 'not_equal', 'greater', 'greater_equal', 'less', 'less_equal'], value.comparison);
-        case 'boolean': return typeof value.value === 'boolean';
-        default: return false;
-    }
-}
-
-export function isTaskConditionToken(value: unknown): value is TaskConditionToken { return includesValue(['and', 'or', 'not'], value) || isTaskCondition(value); }
-
-import { isRecord, includesValue } from './guards.js';
+export const isTaskCondition = isInputCondition;
+export function isTaskConditionToken(value: unknown): value is TaskConditionToken { return isConditionOperator(value) || isInputCondition(value); }
+export function isTaskConditionExpression(value: unknown): value is TaskConditionToken[] { return isConditionExpression(value, isInputCondition); }

@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const common = require('../dist/cjs/common');
 const {isBook, isBookPage} = require('../dist/cjs/book');
+const {isGeographyPage} = require('../dist/cjs/geography');
 const {isMaterial, isMaterialPage} = require('../dist/cjs/material');
 const {isLivingBeing, isLivingBeingPage} = require('../dist/cjs/living_being');
 const {isQuestItem, isQuestItemPage} = require('../dist/cjs/quest_item');
@@ -13,6 +14,15 @@ const item = type => ({name: 'Item', icon: '', star: null, type, info: [
     {type: 'text-list', title: null, description: ['First', 'Second']},
 ]});
 const page = {id: 'item', name: 'Item', icon: '', star: null, show: true, items: ['item'], related_items: []};
+
+test('geography directory metadata belongs to its corresponding variant', () => {
+    for (const type of ['viewpoint', 'dungeon']) {
+        assert(isGeographyPage({...page, type, area:'liyue'}));
+        assert(!isGeographyPage({...page, type, area:'liyue', version:'5.1'}));
+    }
+    assert(isGeographyPage({...page, type:'region_intro', version:'5.1'}));
+    assert(!isGeographyPage({...page, type:'region_intro', version:'5.1', area:'liyue'}));
+});
 
 test('common item categories validate all sections and their own closed type vocabulary', () => {
     for (const [guard, type] of [[isBook, null], [isQuestItem, null],

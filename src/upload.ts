@@ -1,6 +1,6 @@
 /** Closed, browser-safe metadata for full Wiki data snapshots. No I/O or credentials. */
 import { CONTENT_CATEGORIES } from './registry.js';
-import { LOCALES } from './language.js';
+import { PUBLISHED_LANGUAGE_CODES } from './language.js';
 
 export const DATA_UPLOAD_MAGIC = 'INTEYVAT-WIKI-DATA/1\n';
 export const DATA_UPLOAD_CONTENT_TYPE = 'application/vnd.inteyvat-wiki.data-bundle';
@@ -61,7 +61,7 @@ export function isUploadPath(value: unknown): value is string {
 const REQUIRED_PATHS = Object.freeze([
     'common/menu.json', 'common/map/task_dependencies.json',
     ...CONTENT_CATEGORIES.map(category => `common/${category}/ids.json`),
-    ...LOCALES.flatMap(({ code }) => [
+    ...PUBLISHED_LANGUAGE_CODES.flatMap(code => [
         ...CONTENT_CATEGORIES.map(category => `${code}/${category}/pages.json`),
         `${code}/map/catalogue.json`, `${code}/map/scenes.json`,
     ]),

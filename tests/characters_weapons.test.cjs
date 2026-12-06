@@ -14,6 +14,15 @@ const weapon = () => ({name: 'Fixture', icon: '', awaken_icon: '', type: 'sword'
     stats: {base: [{1: '1'}], substats_name: null, substats: null}, effect: {name: '', description: '', values: [['1']]},
     description: '', story: ['Story'], refine_material: {name: '', icon: '', description: ''}});
 
+test('only raw info headings admit export references; localized headings and gameplay fields do not', () => {
+    const raw = character();
+    raw.info[0].title = { $t: 'exported.character.constellation' };
+    assert(isCharacterExportDocument(raw));
+    assert(!require('../dist/cjs/registry.js').DEEP_CONTENT_GUARDS.character.document(raw));
+    raw.info[0].description = raw.info[0].title;
+    assert(!isCharacterExportDocument(raw));
+});
+
 test('complete character/weapon schemas reject missing, extra and malformed nested fields', () => {
     for (const [make, guard] of [[character, isCharacterExportDocument], [weapon, isWeaponExportDocument]]) {
         const original = make(); assert(guard(original)); assert(!guard({name: 'Broken'}));

@@ -30,6 +30,8 @@
     "test:pack": "npm pack --dry-run --json"
   },
   "exports": {
+    "./export": {"import":{"types":"./dist/esm/export.d.ts","default":"./dist/esm/export.js"},"require":{"types":"./dist/cjs/export.d.ts","default":"./dist/cjs/export.js"}},
+    "./api": {"import":{"types":"./dist/esm/api.d.ts","default":"./dist/esm/api.js"},"require":{"types":"./dist/cjs/api.d.ts","default":"./dist/cjs/api.js"}},
     "./export_message": {"import":{"types":"./dist/esm/export_message.d.ts","default":"./dist/esm/export_message.js"},"require":{"types":"./dist/cjs/export_message.d.ts","default":"./dist/cjs/export_message.js"}},
     "./upload": {"import":{"types":"./dist/esm/upload.d.ts","default":"./dist/esm/upload.js"},"require":{"types":"./dist/cjs/upload.d.ts","default":"./dist/cjs/upload.js"}},
     "./outfit": {"import":{"types":"./dist/esm/outfit.d.ts","default":"./dist/esm/outfit.js"},"require":{"types":"./dist/cjs/outfit.d.ts","default":"./dist/cjs/outfit.js"}},
@@ -37,6 +39,7 @@
     ".": {"import":{"types":"./dist/esm/index.d.ts","default":"./dist/esm/index.js"},"require":{"types":"./dist/cjs/index.d.ts","default":"./dist/cjs/index.js"}},
     "./common": {"import":{"types":"./dist/esm/common.d.ts","default":"./dist/esm/common.js"},"require":{"types":"./dist/cjs/common.d.ts","default":"./dist/cjs/common.js"}},
     "./task": {"import":{"types":"./dist/esm/task.d.ts","default":"./dist/esm/task.js"},"require":{"types":"./dist/cjs/task.d.ts","default":"./dist/cjs/task.js"}},
+    "./condition": {"import":{"types":"./dist/esm/condition.d.ts","default":"./dist/esm/condition.js"},"require":{"types":"./dist/cjs/condition.d.ts","default":"./dist/cjs/condition.js"}},
     "./chapter_group": {"import":{"types":"./dist/esm/chapter_group.d.ts","default":"./dist/esm/chapter_group.js"},"require":{"types":"./dist/cjs/chapter_group.d.ts","default":"./dist/cjs/chapter_group.js"}},
     "./archive": {"import":{"types":"./dist/esm/archive.d.ts","default":"./dist/esm/archive.js"},"require":{"types":"./dist/cjs/archive.d.ts","default":"./dist/cjs/archive.js"}},
     "./misc": {"import":{"types":"./dist/esm/misc.d.ts","default":"./dist/esm/misc.js"},"require":{"types":"./dist/cjs/misc.d.ts","default":"./dist/cjs/misc.js"}},

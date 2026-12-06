@@ -42,7 +42,7 @@ const place = shape<GeographyPlace>({
 const intro = shape<GeographyRegionIntro>({
     name: stringValue, description: stringValue, type: oneOf(['region_intro']), version: isGeographyVersion,
     backgrounds: arrayOf((value): value is string => typeof value === 'string'
-        && /^\/images\/geography\/region-intros\/[a-f0-9]{64}\.png$/.test(value)),
+        && /^\/images\/geography\/region-intros\/(?:UI_Activity_[A-Za-z0-9_-]+|[a-f0-9]{64})\.png$/.test(value)),
 });
 export function isGeography(value: unknown): value is Geography {
     return place(value) || intro(value);
@@ -52,5 +52,5 @@ export function isGeographyPage(value: unknown): value is GeographyPage {
     const { type, version, area: region } = value;
     if (!isPageDataTrait(value) || !stringValue(value.icon)) return false;
     return type === 'region_intro' ? isGeographyVersion(version) && region === undefined
-        : placeType(type) && area(region);
+        : placeType(type) && area(region) && version === undefined;
 }

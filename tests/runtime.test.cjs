@@ -18,14 +18,13 @@ test('ID formats preserve separate page, directory and misc semantics', () => {
     assert.equal(api.is_inline_link_id, api.isWikiId);
 });
 
-test('explicit language membership distinguishes supported data from active UI locales', () => {
+test('explicit language membership distinguishes known codes from published data languages', () => {
     assert.equal(api.LANGUAGE_CODES.length, 15);
     assert.equal(new Set(api.LANGUAGE_CODES).size, 15);
     for (const language of api.LANGUAGE_CODES) assert(api.isLanguageCode(language));
     assert(api.isLanguageCode('ja'));
     assert(!api.isLocaleCode('ja'));
-    assert.deepEqual(api.LOCALES.map(item => item.code), ['zh_hans', 'en']);
-    assert.equal(api.DEFAULT_LOCALE, 'zh_hans');
+    assert.deepEqual(api.PUBLISHED_LANGUAGE_CODES, ['zh_hans', 'en']);
     for (const value of ['ChineseSimplified', 'CHS', 'zh-cn', 'constructor', null, {}, 1]) {
         assert(!api.isLanguageCode(value));
         assert(!api.isLocaleCode(value));
@@ -38,9 +37,10 @@ test('category guards never accept inherited or unknown upstream keys', () => {
     for (const type of api.MISC_TYPES) assert(api.is_misc_type(type));
     for (const category of api.WIKI_CATEGORIES) assert(api.isWikiCategory(category));
     assert(api.isWikiCategory('map'));
-    assert(!api.is_inline_link_category('map')); // No new route is invented.
-    assert(api.isDirectoryCategory('misc'));
-    assert(!api.isDirectoryCategory('character'));
+    assert(!api.is_inline_link_category('map')); // Map tokens have a separate protocol.
+    assert.equal(api.INLINE_LINK_FOLDERS['chapter-group'], 'chapter_group');
+    assert.equal(api.INLINE_LINK_FOLDERS['quest-item'], 'quest_item');
+    assert.equal(api.INLINE_LINK_FOLDERS['living-being'], 'living_being');
     for (const value of ['__proto__', 'constructor', 'toString', 'mail_template', 'unknown_upstream', {}, null, 42]) {
         assert(!api.is_inline_link_category(value));
         assert(!api.isWikiCategory(value));
@@ -50,6 +50,11 @@ test('category guards never accept inherited or unknown upstream keys', () => {
     assert.equal(api.inline_link_category('quest_item'), 'quest-item');
     assert.equal(api.inline_link_category('living_being'), 'living-being');
     assert.equal(api.inline_link_category('chapter_group'), 'chapter-group');
+});
+
+test('public contracts do not export site route builders, UI locales or component grouping', () => {
+    for (const name of ['INLINE_LINK_CATEGORIES', 'map_location_path', 'map_place_path', 'LOCALES',
+        'DEFAULT_LOCALE', 'DIRECTORY_CATEGORIES', 'isDirectoryCategory']) assert(!Object.hasOwn(api, name), name);
 });
 
 test('inline protocol keeps escaping, literal fallback and versioned IDs', () => {

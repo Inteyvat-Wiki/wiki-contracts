@@ -45,9 +45,10 @@ export type ItemCommon<ItemTypes extends string | null = string> = {
 /** Resolved Wiki image reference, not an upstream asset/prefab record. */
 export type WikiImage = { name: string; url: string | null; kind?: string };
 
-export type DocumentSection = { title?: string; kind?: string; text: string };
+/** Image used on an archive/misc page; resource identity stays in the exporter. */
+export type EntryImage = { url: string | null; kind?: string };
 
-export type DocumentSource = { table: string; id: string; hashes: string[]; references?: string[] };
+export type DocumentSection = { title?: string; kind?: string; text: string };
 
 export type DocumentRelation = { category: string; id: string; name: string; role: string; count?: number };
 
@@ -82,6 +83,11 @@ export function itemCommonGuard<T extends string | null>(type: Guard<T>): Guard<
 
 export function isWikiImage(value: unknown): value is WikiImage {
     return record(value) && typeof value.name === 'string' && (value.url === null || typeof value.url === 'string')
+        && (value.kind === undefined || typeof value.kind === 'string');
+}
+
+export function isEntryImage(value: unknown): value is EntryImage {
+    return record(value) && (value.url === null || typeof value.url === 'string')
         && (value.kind === undefined || typeof value.kind === 'string');
 }
 

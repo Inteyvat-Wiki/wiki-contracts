@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluateMapPredicate, isMapPredicate, isMapScene, isMapSceneIndex } = require('../dist/cjs/map');
+const { evaluateCondition } = require('../dist/cjs/condition');
+const { isMapDisplayCondition, isMapScene, isMapSceneIndex } = require('../dist/cjs/map');
 function scene() { return { schema:1,id:'teyvat',label:'Teyvat',bounds:[{x:-1,y:-1},{x:1,y:1}],overlays:[],markers:[],regions:[],layers:[],states:[],issues:[] }; }
 
 test('computed floor names accept only converted completed-step bindings', () => {
@@ -10,11 +11,12 @@ test('computed floor names accept only converted completed-step bindings', () =>
     const namedScene=(condition,evidence='inferred',state=choice)=>({...scene(),states:[state],
         markers:[{id:'place',kind:'label',position:{x:0,y:0},label:'Old',description:'',
             labelVariants:[{label:'New',condition,completionEvidence:evidence}]}]});
-    const matches={op:'selected',key:'name',values:['fulfilled']};
-    assert(isMapScene(namedScene(matches)));
-    assert(!isMapScene(namedScene({...matches,values:['unfulfilled']})));
-    assert(!isMapScene(namedScene(matches,'raw')));
-    assert(!isMapScene(namedScene(matches,'inferred',{...choice,taskCondition:undefined})));
+    const matches={type:'selected',key:'name',values:['fulfilled']};
+    assert(isMapScene(namedScene([matches])));
+    assert(!isMapScene(namedScene([{...matches,values:['unfulfilled']}])));
+    assert(!isMapScene(namedScene([matches],'raw')));
+    assert(!isMapScene(namedScene([matches],'inferred',{...choice,taskCondition:undefined})));
+    assert(!isMapScene(namedScene([matches, matches, 'and'])));
     for(const bad of [{...choice,default:'fulfilled'},{...choice,taskCondition:{...condition,task:null}},
         {...choice,taskCondition:{...condition,sourceQuest:7502012}},{...choice,taskCondition:{...condition,state:'failed'}},
         {...choice,options:[{id:'fulfilled',label:'Yes'}]}]) assert(!isMapScene({...scene(),states:[bad]}));
@@ -25,20 +27,20 @@ test('computed floor names accept only converted completed-step bindings', () =>
     assert(!isMapScene({...scene(),overlays:[overlay],states:[state],maskConditions:[{...mask,replay:{...mask.replay,initialVisible:'unknown'}}]}));
 });
 test('map conditions preserve unknown values with three-valued conjunction and disjunction',()=>{
-    const missing={op:'selected',key:'state',values:['yes']};
-    assert.equal(evaluateMapPredicate(missing,{}),'unknown');
-    assert.equal(evaluateMapPredicate({op:'all',args:[missing,{op:'constant',value:false}]},{}),false);
-    assert.equal(evaluateMapPredicate({op:'any',args:[missing,{op:'constant',value:true}]},{}),true);
-    assert.equal(isMapPredicate({op:'regex',expression:'.*'}),false);
-    assert.equal(isMapPredicate({op:'all',args:[]}),false);
-    for (const op of ['all', 'any']) {
-        assert(isMapPredicate({op, args:[missing]}));
-        assert(!isMapPredicate({op:[op], args:[missing]}));
-    }
+    const missing={type:'selected',key:'state',values:['yes']};
+    assert.equal(evaluateCondition([missing],{}),undefined);
+    assert.equal(evaluateCondition([missing,{type:'constant',value:false},'and'],{}),false);
+    assert.equal(evaluateCondition([missing,{type:'constant',value:true},'or'],{}),true);
+    assert(isMapDisplayCondition([missing,'not']));
+    for (const malformed of [[{type:'regex',expression:'.*'}], [], [missing, 'or'], [missing, missing], {op:'selected', key:'state', values:['yes']}])
+        assert(!isMapDisplayCondition(malformed));
 });
 test('map scene contract rejects unknown keys, invalid coordinates and dangling state options',()=>{
     assert(isMapScene(scene()));
     assert(!isMapScene({...scene(),source:{}}));
+    const layer={id:'floor',label:'Default name',groupId:'group',order:0};
+    assert(isMapScene({...scene(),layers:[layer]}));
+    assert(!isMapScene({...scene(),layers:[{...layer,oldLabel:'Unused name'}]}));
     assert(!isMapScene({...scene(),bounds:[{x:NaN,y:1},{x:1,y:1}]}));
     const overlay={id:'a',image:'/images/a.png',label:'',bounds:[{x:0,y:0},{x:1,y:1}],kind:'cover',zIndex:1,evidence:'native'};
     for (const [field, value] of [['kind','cover'], ['conditionEvidence','source'], ['blend','additive']]) {
@@ -47,8 +49,8 @@ test('map scene contract rejects unknown keys, invalid coordinates and dangling 
     }
     assert(!isMapScene({...scene(),overlays:[{...overlay,opacity:NaN}]}));
     assert(!isMapScene({...scene(),overlays:[{...overlay,layerId:'missing-floor'}]}));
-    assert(!isMapScene({...scene(),overlays:[{...overlay,condition:{op:'selected',key:'missing',values:['yes']}}]}));
-    assert(isMapScene({...scene(),overlays:[{...overlay,condition:{op:'selected',key:'state',values:['yes']}}],states:[{id:'state',label:'State',options:[{id:'yes',label:'Yes'}],evidence:'source'}]}));
+    assert(!isMapScene({...scene(),overlays:[{...overlay,condition:[{type:'selected',key:'missing',values:['yes']}]}]}));
+    assert(isMapScene({...scene(),overlays:[{...overlay,condition:[{type:'selected',key:'state',values:['yes']}]}],states:[{id:'state',label:'State',options:[{id:'yes',label:'Yes'}],evidence:'source'}]}));
     assert(isMapSceneIndex({schema:1,scenes:[{id:'teyvat',label:'Teyvat',counts:{overlays:1,markers:1,regions:1,layers:1}}]}));
 });
 
@@ -76,7 +78,7 @@ test('text labels are distinct from icon places and retain ordinary scene valida
     const label={id:'label',recordId:'label',label:'Original text',description:'',position:{x:10,y:20},kind:'label',labelMinZoom:-2};
     assert(isMapScene({...scene(),markers:[label]}));
     for (const invalid of [{...label,position:{x:NaN,y:20}},{...label,labelMinZoom:Infinity},{...label,textKey:'raw-game-key'},
-        {...label,condition:{op:'selected',key:'missing',values:['yes']}}]) assert(!isMapScene({...scene(),markers:[invalid]}));
+        {...label,condition:[{type:'selected',key:'missing',values:['yes']}]}]) assert(!isMapScene({...scene(),markers:[invalid]}));
 });
 
 test('area objects keep independent parts and reject invalid geometry or parent links',()=>{
@@ -86,9 +88,9 @@ test('area objects keep independent parts and reject invalid geometry or parent 
     const valid=areas=>isMapScene({...scene(),areas});
     assert(valid([parent,child]));
     const withName = condition => ({...child,labelVariants:[{label:'Alternate',condition}]});
-    assert(valid([parent,withName({op:'constant',value:true})]));
-    assert(!valid([parent,withName({op:'selected',key:'missing',values:['new']})]));
-    assert(!valid([parent,withName({raw:'quest'})]));
+    assert(valid([parent,withName([{type:'constant',value:true}])]));
+    assert(!valid([parent,withName([{type:'selected',key:'missing',values:['new']}])]));
+    assert(!valid([parent,withName([{raw:'quest'}])]));
     assert(!valid([child]));
     assert(!valid([parent,parent]));
     assert(!valid([parent,{...child,parentId:child.id}]));
@@ -128,7 +130,7 @@ test('spatial mask groups cover every mask once and preserve all related conditi
     const group={id:'region',label:'Mask group 1',position:{x:5,y:5},overlayIds:['a','b'],conditionIds:['condition-a','condition-b']};
     const valid=groups=>isMapScene({...scene(),overlays,states,maskConditions:conditions,maskGroups:groups});
     assert(valid([group]));
-    const named={id:'place',kind:'label',label:'Old',position:{x:4,y:5},description:'',labelVariants:[{label:'New',condition:{op:'constant',value:true}}]};
+    const named={id:'place',kind:'label',label:'Old',position:{x:4,y:5},description:'',labelVariants:[{label:'New',condition:[{type:'constant',value:true}]}]};
     const namesOnly={id:'names',label:'Names',position:named.position,overlayIds:[],conditionIds:[],renameIds:['place']};
     const check=groups=>isMapScene({...scene(),overlays,states,maskConditions:conditions,maskGroups:groups,markers:[named]});
     assert(check([group,namesOnly])); assert(check([{...group,renameIds:['place']}]));
