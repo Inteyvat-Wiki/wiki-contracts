@@ -33,7 +33,7 @@ test('explicit language membership accepts all 15 published data languages', () 
 });
 
 test('category guards never accept inherited or unknown upstream keys', () => {
-    assert.equal(api.MISC_TYPES.length, 10);
+    assert.equal(api.MISC_TYPES.length, 11);
     for (const category of api.ARCHIVE_CATEGORIES) assert(api.is_archive_category(category));
     for (const type of api.MISC_TYPES) assert(api.is_misc_type(type));
     for (const category of api.WIKI_CATEGORIES) assert(api.isWikiCategory(category));
