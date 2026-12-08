@@ -33,7 +33,7 @@ export const INLINE_LINK_FOLDERS = Object.freeze({
 
 export const ARCHIVE_CATEGORIES = Object.freeze(["serenitea","tcg","miliastra"] as const);
 
-export const MISC_TYPES = Object.freeze(["achievement","achievement_group","namecard","profile_picture","profile_frame","expedition","gallant_path","loading_tip","tutorial","graeae_message"] as const);
+export const MISC_TYPES = Object.freeze(["achievement","achievement_group","namecard","profile_picture","profile_frame","expedition","gallant_path","loading_tip","tutorial","graeae_message","lunar_arcana"] as const);
 
 export const TUTORIAL_CATEGORIES = Object.freeze(["element","enemy","system","adventure","activity","other"] as const);
 
