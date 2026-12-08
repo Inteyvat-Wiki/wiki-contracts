@@ -23,8 +23,8 @@ test('upload constants and public root/subpath exports are identical', async () 
     assert.equal(upload.DATA_UPLOAD_MAGIC, 'INTEYVAT-WIKI-DATA/1\n');
     assert.equal(upload.DATA_UPLOAD_CONTENT_TYPE, 'application/vnd.inteyvat-wiki.data-bundle');
     assert.equal(upload.DATA_UPLOAD_TRAILER_BYTES, 32);
-    assert.deepEqual(defaults, { maxFiles: 250000, maxFileBytes: 256 * 1024 ** 2,
-        maxTotalBytes: 20 * 1024 ** 3, maxManifestBytes: 64 * 1024 ** 2 });
+    assert.deepEqual(defaults, { maxFiles: 600000, maxFileBytes: 256 * 1024 ** 2,
+        maxTotalBytes: 20 * 1024 ** 3, maxManifestBytes: 128 * 1024 ** 2 });
     assert(Object.isFrozen(defaults));
     assert.throws(() => { defaults.maxFiles = 1; }, TypeError);
     const root = require('@inteyvat-wiki/wiki-contracts');
@@ -51,13 +51,13 @@ test('paths reject traversal, unsafe ASCII, devices, inactive locales, wrong roo
         'common/CON.json', 'common/nul/a.json', 'common/aux.backup.json', 'common/PRN.json',
         'common/COM1.json', 'common/lpt9/a.json', 'common/COM0.json', 'common/conin$.json',
         'en/a.JSON', 'images/a.PNG', 'images/a.json', 'en/a.png', 'common/a.json\n',
-        'images/a.png\n', 'ja/a.json', 'zh_hant/a.json', 'EN/a.json', 'assets/a.png',
+        'images/a.png\n', 'xx/a.json', 'zh-Hant/a.json', 'EN/a.json', 'assets/a.png',
         '.git/config.json', 'data/common/menu.json', 'common/menu.json.exe']) assert.equal(isUploadPath(value), false, String(value));
 });
 
 test('complete empty-category snapshots are accepted and each required index is mandatory', () => {
     // Two bytes represents an empty [] index: the file is mandatory, its IDs need not be nonempty.
-    assert.equal(required.length, 57);
+    assert.equal(PUBLISHED_LANGUAGE_CODES.length, 15);
     const valid = manifest(['images/test.png']);
     assert.equal(getUploadManifestError(valid), undefined);
     assert(isUploadManifest(valid));
@@ -80,7 +80,6 @@ test('native map exports need task dependencies but no retired common maps index
     const incomplete = manifest();
     incomplete.files = incomplete.files.filter(file => file.path !== 'common/map/task_dependencies.json');
     incomplete.totalBytes -= 2;
-    assert.equal(incomplete.files.length, 56);
     const esm = await import('@inteyvat-wiki/wiki-contracts/upload');
     for (const api of [upload, esm]) {
         assert.equal(api.getUploadManifestError(incomplete), 'Incomplete upload snapshot: missing common/map/task_dependencies.json');

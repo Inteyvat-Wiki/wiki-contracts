@@ -63,7 +63,7 @@ const wrongWeapon: WeaponExportDocument = displayedWeapon;
 // @ts-expect-error Raw upstream enum identifiers are not Wiki semantic values.
 const rawLanguage: LanguageCode = 'ChineseSimplified';
 // @ts-expect-error Recognized data languages are not automatically active Wiki locales.
-const inactiveLocale: LocaleCode = 'ja';
+const inactiveLocale: LocaleCode = 'xx';
 // @ts-expect-error Unhandled upstream categories must not silently become public.
 const unknownCategory: WikiCategory = 'mail_template';
 // @ts-expect-error Runtime and types intentionally exclude raw genshin-db intermediate types.

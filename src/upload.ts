@@ -1,6 +1,6 @@
 /** Closed, browser-safe metadata for full Wiki data snapshots. No I/O or credentials. */
 import { CONTENT_CATEGORIES } from './registry.js';
-import { PUBLISHED_LANGUAGE_CODES } from './language.js';
+import { isLocaleCode, PUBLISHED_LANGUAGE_CODES } from './language.js';
 
 export const DATA_UPLOAD_MAGIC = 'INTEYVAT-WIKI-DATA/1\n';
 export const DATA_UPLOAD_CONTENT_TYPE = 'application/vnd.inteyvat-wiki.data-bundle';
@@ -16,10 +16,11 @@ export interface UploadLimits {
     maxManifestBytes: number;
 }
 export const DEFAULT_UPLOAD_LIMITS: Readonly<UploadLimits> = Object.freeze({
-    maxFiles: 250000,
+    // Fifteen localized trees plus shared images already project to ~430k files.
+    maxFiles: 600000,
     maxFileBytes: 256 * 1024 ** 2,
     maxTotalBytes: 20 * 1024 ** 3,
-    maxManifestBytes: 64 * 1024 ** 2,
+    maxManifestBytes: 128 * 1024 ** 2,
 });
 export interface UploadStatus { schema: 1; releaseId: string | null; limits: UploadLimits }
 export interface UploadResult { schema: 1; releaseId: string; fileCount: number; totalBytes: number }
@@ -55,7 +56,7 @@ export function isUploadPath(value: unknown): value is string {
         || part.endsWith('.') || /^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(part))) return false;
     const root = parts[0];
     return root === 'images' ? value.endsWith('.png')
-        : (root === 'common' || root === 'en' || root === 'zh_hans') && value.endsWith('.json');
+        : (root === 'common' || isLocaleCode(root)) && value.endsWith('.json');
 }
 
 const REQUIRED_PATHS = Object.freeze([

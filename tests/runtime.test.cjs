@@ -18,13 +18,14 @@ test('ID formats preserve separate page, directory and misc semantics', () => {
     assert.equal(api.is_inline_link_id, api.isWikiId);
 });
 
-test('explicit language membership distinguishes known codes from published data languages', () => {
+test('explicit language membership accepts all 15 published data languages', () => {
     assert.equal(api.LANGUAGE_CODES.length, 15);
     assert.equal(new Set(api.LANGUAGE_CODES).size, 15);
     for (const language of api.LANGUAGE_CODES) assert(api.isLanguageCode(language));
     assert(api.isLanguageCode('ja'));
-    assert(!api.isLocaleCode('ja'));
-    assert.deepEqual(api.PUBLISHED_LANGUAGE_CODES, ['zh_hans', 'en']);
+    assert(api.isLocaleCode('ja'));
+    assert.deepEqual(api.PUBLISHED_LANGUAGE_CODES, api.LANGUAGE_CODES);
+    assert.equal(api.PUBLISHED_LANGUAGE_CODES.length, 15);
     for (const value of ['ChineseSimplified', 'CHS', 'zh-cn', 'constructor', null, {}, 1]) {
         assert(!api.isLanguageCode(value));
         assert(!api.isLocaleCode(value));
